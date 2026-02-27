@@ -1,0 +1,67 @@
+services:
+  homedive-backend:
+    build:
+      context: ./services/homedive-backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./services/homedive-backend/.env
+    environment:
+      DATA_DIRECTORY: /app/data
+      OLLAMA_BASE_URL: http://ollama:11434
+    volumes:
+      - ./services/homedive-data/build:/app/data
+    depends_on:
+      - ollama
+    networks:
+      - homedive-network
+
+  homedive-frontend:
+    build:
+      context: ./services/homedive-frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    env_file:
+      - ./services/homedive-frontend/.env.local
+    networks:
+      - homedive-network
+
+  homedive-data:
+    build:
+      context: ./services/homedive-data
+      dockerfile: Dockerfile
+    env_file:
+      - ./services/homedive-data/.env
+    volumes:
+      - ./services/homedive-data/build:/app/build
+    networks:
+      - homedive-network
+
+  tileserver:
+    image: maptiler/tileserver-gl:latest
+    command: ["--file", "/data/build/constituencies.mbtiles"]
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./services/homedive-data:/data
+    networks:
+      - homedive-network
+
+  ollama:
+    image: ollama/ollama
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+    networks:
+      - homedive-network
+
+networks:
+  homedive-network:
+    driver: bridge
+
+volumes:
+  ollama:

@@ -1,0 +1,9 @@
+[submodule "services/homedive-backend"]
+	path = services/homedive-backend
+	url = git@github.com:HomeDive/homedive-backend.git
+[submodule "services/homedive-frontend"]
+	path = services/homedive-frontend
+	url = git@github.com:HomeDive/homedive-frontend.git
+[submodule "services/homedive-data"]
+	path = services/homedive-data
+	url = git@github.com:HomeDive/homedive-data.git
