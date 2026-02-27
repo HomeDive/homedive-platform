@@ -31,34 +31,34 @@ echo "Checking submodule status..."
 git submodule status
 
 echo "Ensuring service env files exist..."
-if [[ ! -f services/homedive-backend/.env ]]; then
-  cp services/homedive-backend/.env.example services/homedive-backend/.env
-  echo "Created services/homedive-backend/.env from .env.example"
+if [[ ! -f services/backend/.env ]]; then
+  cp services/backend/.env.example services/backend/.env
+  echo "Created services/backend/.env from .env.example"
 fi
-if [[ ! -f services/homedive-frontend/.env.local ]]; then
-  cp services/homedive-frontend/.env.example services/homedive-frontend/.env.local
-  echo "Created services/homedive-frontend/.env.local from .env.example"
+if [[ ! -f services/frontend/.env.local ]]; then
+  cp services/frontend/.env.example services/frontend/.env.local
+  echo "Created services/frontend/.env.local from .env.example"
 fi
-if [[ ! -f services/homedive-data/.env ]]; then
-  cp services/homedive-data/.env.example services/homedive-data/.env
-  echo "Created services/homedive-data/.env from .env.example"
+if [[ ! -f services/data/.env ]]; then
+  cp services/data/.env.example services/data/.env
+  echo "Created services/data/.env from .env.example"
 fi
 
 echo "Installing frontend dependencies..."
 (
-  cd services/homedive-frontend
+  cd services/frontend
   npm install
 )
 
 echo "Installing backend dependencies..."
 (
-  cd services/homedive-backend
+  cd services/backend
   poetry install --no-root
 )
 
 echo "Installing data dependencies..."
 (
-  cd services/homedive-data
+  cd services/data
   poetry install --no-root
 )
 

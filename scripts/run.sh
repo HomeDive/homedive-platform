@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-ALL_SERVICES=("homedive-backend" "homedive-frontend" "tileserver" "ollama")
-LOCAL_CAPABLE_SERVICES=("homedive-backend" "homedive-frontend")
+ALL_SERVICES=("backend" "frontend" "tileserver" "ollama")
+LOCAL_CAPABLE_SERVICES=("backend" "frontend")
 DISABLED_SERVICES=()
 LOCAL_SERVICES=()
 LOCAL_PIDS=()
@@ -57,10 +57,10 @@ map_service_name() {
   local value="$1"
   case "$value" in
     backend|homedive-backend)
-      echo "homedive-backend"
+      echo "backend"
       ;;
     frontend|homedive-frontend)
-      echo "homedive-frontend"
+      echo "frontend"
       ;;
     tileserver)
       echo "tileserver"
@@ -75,18 +75,7 @@ map_service_name() {
 }
 
 display_service_name() {
-  local service="$1"
-  case "$service" in
-    homedive-backend)
-      echo "backend"
-      ;;
-    homedive-frontend)
-      echo "frontend"
-      ;;
-    *)
-      echo "$service"
-      ;;
-  esac
+  echo "$1"
 }
 
 add_unique_service() {
@@ -94,11 +83,11 @@ add_unique_service() {
   local array_name="$2"
 
   if [[ "$array_name" == "DISABLED_SERVICES" ]]; then
-    if ! contains_service "$service" "${DISABLED_SERVICES[@]:-}"; then
+    if [[ ${#DISABLED_SERVICES[@]} -eq 0 ]] || ! contains_service "$service" "${DISABLED_SERVICES[@]}"; then
       DISABLED_SERVICES+=("$service")
     fi
   elif [[ "$array_name" == "LOCAL_SERVICES" ]]; then
-    if ! contains_service "$service" "${LOCAL_SERVICES[@]:-}"; then
+    if [[ ${#LOCAL_SERVICES[@]} -eq 0 ]] || ! contains_service "$service" "${LOCAL_SERVICES[@]}"; then
       LOCAL_SERVICES+=("$service")
     fi
   fi
@@ -170,18 +159,18 @@ load_env_file() {
 start_local_service() {
   local service="$1"
   case "$service" in
-    homedive-frontend)
+    frontend)
       (
-        cd services/homedive-frontend
+        cd services/frontend
         load_env_file .env.local
         npm run dev
       ) &
       ;;
-    homedive-backend)
+    backend)
       (
-        cd services/homedive-backend
+        cd services/backend
         load_env_file .env
-        export DATA_DIRECTORY="$(cd ../homedive-data/build && pwd)"
+        export DATA_DIRECTORY="$(cd ../data/build && pwd)"
         export OLLAMA_BASE_URL="${OLLAMA_BASE_URL:-http://localhost:11434}"
         poetry run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
       ) &
@@ -231,8 +220,9 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
-for service in "${LOCAL_SERVICES[@]:-}"; do
-  if ! contains_service "$service" "${DISABLED_SERVICES[@]:-}"; then
+for ((i=0; i<${#LOCAL_SERVICES[@]}; i++)); do
+  service="${LOCAL_SERVICES[$i]}"
+  if [[ ${#DISABLED_SERVICES[@]} -eq 0 ]] || ! contains_service "$service" "${DISABLED_SERVICES[@]}"; then
     display_name="$(display_service_name "$service")"
     echo "Invalid configuration: $display_name is set to run locally but is not disabled from Docker."
     echo "Add: --disable $display_name"
@@ -242,7 +232,7 @@ done
 
 DOCKER_SERVICES=()
 for service in "${ALL_SERVICES[@]}"; do
-  if ! contains_service "$service" "${DISABLED_SERVICES[@]:-}"; then
+  if [[ ${#DISABLED_SERVICES[@]} -eq 0 ]] || ! contains_service "$service" "${DISABLED_SERVICES[@]}"; then
     DOCKER_SERVICES+=("$service")
   fi
 done
@@ -259,8 +249,8 @@ echo "Docker services: ${DOCKER_SERVICES[*]:-none}"
 echo "Local services: ${LOCAL_SERVICES[*]:-none}"
 echo "Press Ctrl+C to stop all services."
 
-for service in "${LOCAL_SERVICES[@]:-}"; do
-  start_local_service "$service"
+for ((i=0; i<${#LOCAL_SERVICES[@]}; i++)); do
+  start_local_service "${LOCAL_SERVICES[$i]}"
 done
 
 if [[ ${#DOCKER_SERVICES[@]} -gt 0 ]]; then

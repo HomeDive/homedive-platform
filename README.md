@@ -3,9 +3,9 @@
 This repository runs the full HomeDive platform using Docker Compose.
 
 `services/` contains git submodules for:
-- `homedive-backend`
-- `homedive-frontend`
-- `homedive-data`
+- `backend`
+- `frontend`
+- `data`
 
 ## Setup
 
@@ -32,14 +32,14 @@ This repository runs the full HomeDive platform using Docker Compose.
 Disable one service:
 
 ```sh
-./scripts/run.sh --disable data
+./scripts/run.sh --disable frontend
 ```
 
 Disable multiple services:
 
 ```sh
-./scripts/run.sh --disable data,tileserver
-./scripts/run.sh --disable data --disable tileserver
+./scripts/run.sh --disable frontend,tileserver
+./scripts/run.sh --disable frontend --disable tileserver
 ```
 
 Available service names:

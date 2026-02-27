@@ -1,41 +1,41 @@
 services:
-  homedive-backend:
+  backend:
     build:
-      context: ./services/homedive-backend
+      context: ./services/backend
       dockerfile: Dockerfile
     ports:
       - "8000:8000"
     env_file:
-      - ./services/homedive-backend/.env
+      - ./services/backend/.env
     environment:
       DATA_DIRECTORY: /app/data
       OLLAMA_BASE_URL: http://ollama:11434
     volumes:
-      - ./services/homedive-data/build:/app/data
+      - ./services/data/build:/app/data
     depends_on:
       - ollama
     networks:
       - homedive-network
 
-  homedive-frontend:
+  frontend:
     build:
-      context: ./services/homedive-frontend
+      context: ./services/frontend
       dockerfile: Dockerfile
     ports:
       - "3000:3000"
     env_file:
-      - ./services/homedive-frontend/.env.local
+      - ./services/frontend/.env.local
     networks:
       - homedive-network
 
-  homedive-data:
+  data:
     build:
-      context: ./services/homedive-data
+      context: ./services/data
       dockerfile: Dockerfile
     env_file:
-      - ./services/homedive-data/.env
+      - ./services/data/.env
     volumes:
-      - ./services/homedive-data/build:/app/build
+      - ./services/data/build:/app/build
     networks:
       - homedive-network
 
@@ -45,7 +45,7 @@ services:
     ports:
       - "8080:8080"
     volumes:
-      - ./services/homedive-data:/data
+      - ./services/data:/data
     networks:
       - homedive-network
 
