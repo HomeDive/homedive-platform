@@ -156,6 +156,15 @@ load_env_file() {
   fi
 }
 
+ensure_tiles_data_exists() {
+  local mbtiles_path="services/data/build/constituencies.mbtiles"
+  if [[ ! -f "$mbtiles_path" ]]; then
+    echo "Missing tiles data file: $mbtiles_path"
+    echo "Run ./scripts/build_data.sh first."
+    exit 1
+  fi
+}
+
 start_local_service() {
   local service="$1"
   case "$service" in
@@ -236,6 +245,10 @@ for service in "${ALL_SERVICES[@]}"; do
     DOCKER_SERVICES+=("$service")
   fi
 done
+
+if contains_service "tileserver" "${DOCKER_SERVICES[@]}"; then
+  ensure_tiles_data_exists
+fi
 
 if [[ ${#DOCKER_SERVICES[@]} -eq 0 && ${#LOCAL_SERVICES[@]} -eq 0 ]]; then
   echo "No services selected to run."

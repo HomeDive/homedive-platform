@@ -26,7 +26,6 @@ This repository runs the full HomeDive platform using Docker Compose.
 ```sh
 ./scripts/build_data.sh
 ```
-
 ## Disable Specific Services
 
 Disable one service:
