@@ -10,6 +10,7 @@ services:
     environment:
       DATA_DIRECTORY: /app/data
       OLLAMA_BASE_URL: http://ollama:11434
+      FRONTEND_DOMAIN: http://localhost:3000
     volumes:
       - ./services/data/build:/app/data
     depends_on:
@@ -25,6 +26,8 @@ services:
       - "3000:3000"
     env_file:
       - ./services/frontend/.env.local
+    environment:
+      API_BASE_URL: http://backend:8000
     networks:
       - homedive-network
 

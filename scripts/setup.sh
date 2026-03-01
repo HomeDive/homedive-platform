@@ -30,20 +30,6 @@ git submodule update --init --recursive
 echo "Checking submodule status..."
 git submodule status
 
-echo "Ensuring service env files exist..."
-if [[ ! -f services/backend/.env ]]; then
-  cp services/backend/.env.example services/backend/.env
-  echo "Created services/backend/.env from .env.example"
-fi
-if [[ ! -f services/frontend/.env.local ]]; then
-  cp services/frontend/.env.example services/frontend/.env.local
-  echo "Created services/frontend/.env.local from .env.example"
-fi
-if [[ ! -f services/data/.env ]]; then
-  cp services/data/.env.example services/data/.env
-  echo "Created services/data/.env from .env.example"
-fi
-
 echo "Installing frontend dependencies..."
 (
   cd services/frontend

@@ -1,0 +1,21 @@
+services:
+  backend:
+    command: >
+      sh -c "poetry install --no-root &&
+             poetry run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    volumes:
+      - ./services/backend:/app
+      - backend_venv:/app/.venv
+      - ./services/data/build:/app/data
+
+  frontend:
+    command: >
+      sh -c "npm install &&
+             npm run dev -- --hostname 0.0.0.0 --port 3000"
+    volumes:
+      - ./services/frontend:/app
+      - frontend_node_modules:/app/node_modules
+
+volumes:
+  backend_venv:
+  frontend_node_modules:

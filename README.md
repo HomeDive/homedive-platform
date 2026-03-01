@@ -1,11 +1,14 @@
 # HomeDive Platform
 
-This repository runs the full HomeDive platform using Docker Compose.
+This repo orchestrates HomeDive for development and testing.
 
-`services/` contains git submodules for:
+## Services
+
 - `backend`
 - `frontend`
-- `data`
+- `tileserver`
+- `ollama`
+- `data` (build-only via `build_data.sh`)
 
 ## Setup
 
@@ -13,68 +16,32 @@ This repository runs the full HomeDive platform using Docker Compose.
 ./scripts/setup.sh
 ```
 
-## Run All Services
-
-```sh
-./scripts/run.sh
-```
-
-`run.sh` does not run the data builder service.
-
 ## Build Data
 
 ```sh
 ./scripts/build_data.sh
 ```
-## Disable Specific Services
 
-Disable one service:
+Run this before enabling `tileserver`.
 
-```sh
-./scripts/run.sh --disable frontend
-```
-
-Disable multiple services:
+## Run Dev Stack
 
 ```sh
-./scripts/run.sh --disable frontend,tileserver
-./scripts/run.sh --disable frontend --disable tileserver
+./scripts/run.sh
 ```
 
-Available service names:
-- `backend`
-- `frontend`
-- `tileserver`
-- `ollama`
+`run.sh` uses `docker-compose.dev.yml` for hot reloading in containers:
+- backend: `uvicorn --reload`
+- frontend: `next dev`
 
-## Run Hybrid (Docker + Local)
-
-Use `run.sh` to run a mixed stack from one script:
-- Containerized services run via Docker Compose unless disabled.
-- Selected services can run locally from source.
-
-Run backend locally, keep others containerized:
+Disable services:
 
 ```sh
-./scripts/run.sh --disable backend --local backend
+./scripts/run.sh --disable ollama
+./scripts/run.sh --disable tileserver
+./scripts/run.sh --disable tileserver,ollama
 ```
 
-Run backend + frontend locally:
+## Production Images
 
-```sh
-./scripts/run.sh \
-  --disable backend,frontend \
-  --local backend,frontend
-```
-
-Important rule:
-- If a service is passed to `--local`, it must also be passed to `--disable`.
-- The script will error if a service is configured for both Docker and local run.
-
-## Ollama Model Pull
-
-After `ollama` is running, pull the backend model:
-
-```sh
-docker compose exec ollama ollama pull llama3.2:3b
-```
+Service Dockerfiles remain in each submodule and can be used for production image builds/deployments.
