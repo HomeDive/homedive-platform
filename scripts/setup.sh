@@ -23,6 +23,40 @@ if ! docker compose version >/dev/null 2>&1; then
   exit 1
 fi
 
+ensure_submodule_registered() {
+  local path="$1"
+  local url="$2"
+
+  if git ls-files --stage -- "$path" | awk '{print $1}' | grep -q '^160000$'; then
+    return 0
+  fi
+
+  echo "Registering missing submodule gitlink: $path"
+  mkdir -p "$(dirname "$path")"
+  git submodule add --force "$url" "$path"
+}
+
+if [[ ! -f .gitmodules ]]; then
+  echo "Missing .gitmodules file."
+  exit 1
+fi
+
+echo "Ensuring submodules from .gitmodules are registered..."
+while IFS=$'\n' read -r line; do
+  key="$(echo "$line" | awk '{print $1}')"
+  path="$(echo "$line" | cut -d' ' -f2-)"
+  name="${key#submodule.}"
+  name="${name%.path}"
+  url="$(git config -f .gitmodules --get "submodule.${name}.url")"
+
+  if [[ -z "$path" || -z "$url" ]]; then
+    echo "Invalid submodule entry in .gitmodules for $name"
+    exit 1
+  fi
+
+  ensure_submodule_registered "$path" "$url"
+done < <(git config -f .gitmodules --get-regexp '^submodule\..*\.path$')
+
 echo "Initializing Git submodules..."
 git submodule sync --recursive
 git submodule update --init --recursive
