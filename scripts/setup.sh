@@ -3,13 +3,13 @@ set -euo pipefail
 
 echo "Setting up HomeDive Platform..."
 
-if ! command -v npm >/dev/null 2>&1; then
-  echo "npm is required but was not found."
+if ! command -v git >/dev/null 2>&1; then
+  echo "git is required but was not found."
   exit 1
 fi
 
-if ! command -v poetry >/dev/null 2>&1; then
-  echo "poetry is required but was not found."
+if ! command -v docker >/dev/null 2>&1; then
+  echo "docker is required but was not found."
   exit 1
 fi
 
@@ -30,25 +30,7 @@ git submodule update --init --recursive
 echo "Checking submodule status..."
 git submodule status
 
-echo "Installing frontend dependencies..."
-(
-  cd services/frontend
-  npm install
-)
-
-echo "Installing backend dependencies..."
-(
-  cd services/backend
-  poetry install --no-root
-)
-
-echo "Installing data dependencies..."
-(
-  cd services/data
-  poetry install --no-root
-)
-
-echo "Building all services..."
+echo "Building Docker images..."
 docker compose build
 
 echo "Setup complete."
