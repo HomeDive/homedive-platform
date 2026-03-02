@@ -16,6 +16,13 @@ This repo orchestrates HomeDive for development and testing.
 ./scripts/setup.sh
 ```
 
+## Environment Variable Files
+
+Fill in the required environment varibles from the Dashlane notes, in these files:
+- `services/backend/.env`
+- `services/frontend/.env.local`
+- `services/data/.env`
+
 ## Build Data
 
 ```sh
