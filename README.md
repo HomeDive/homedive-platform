@@ -52,3 +52,9 @@ Disable services:
 ## Production Images
 
 Service Dockerfiles remain in each submodule and can be used for production image builds/deployments.
+
+## AWS Deployment
+
+AWS deployment scaffold lives in:
+- `infra/aws/terraform`
+- `infra/aws/README.md`

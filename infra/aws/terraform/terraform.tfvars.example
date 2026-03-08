@@ -1,0 +1,12 @@
+aws_region    = "eu-west-2"
+project_name  = "homedive"
+environment   = "prod"
+
+# Example: <account>.dkr.ecr.<region>.amazonaws.com/homedive-prod-frontend:latest
+frontend_image   = "REPLACE_ME"
+backend_image    = "REPLACE_ME"
+tileserver_image = "REPLACE_ME"
+
+frontend_domain = "https://app.homedive.co.uk"
+
+data_version = "2026-03-08"
