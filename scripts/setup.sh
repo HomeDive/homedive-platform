@@ -5,7 +5,7 @@ echo "Setting up HomeDive Platform..."
 
 echo "Initializing Git submodules..."
 git submodule sync --recursive
-git submodule update --init --recursive
+git submodule update --init --remote --recursive
 
 echo "Aligning submodule origins and main branches..."
 git submodule foreach --recursive '
