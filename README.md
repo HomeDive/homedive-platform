@@ -49,6 +49,22 @@ Disable services:
 ./scripts/run.sh --disable tileserver,ollama
 ```
 
+## Run Tests In Docker
+
+```sh
+./scripts/test.sh
+```
+
+Runs in this fixed order:
+- frontend unit
+- frontend integration
+- frontend e2e
+- frontend coverage
+- backend unit
+- backend integration
+- backend e2e
+- backend coverage
+
 ## Production Images
 
 Service Dockerfiles remain in each submodule and can be used for production image builds/deployments.
