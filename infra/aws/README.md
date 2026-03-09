@@ -17,6 +17,7 @@ It also provisions:
 - Terraform >= 1.5
 - AWS credentials configured locally
 - Container images already built and pushed (`frontend`, `backend`, `tileserver`)
+- Use `us-east-1` consistently for AWS CLI, Docker image tags, and Terraform variables
 
 ## Apply
 
@@ -37,13 +38,14 @@ terraform apply
 # Example only; use your actual account/region/repo names from terraform outputs
 aws ecr get-login-password --region <region> | docker login --username AWS --password-stdin <account>.dkr.ecr.<region>.amazonaws.com
 
-docker build -t <frontend-repo>:<tag> services/frontend
+docker build --platform linux/amd64 -t <frontend-repo>:<tag> services/frontend
 docker push <frontend-repo>:<tag>
 
-docker build -t <backend-repo>:<tag> services/backend
+docker build --platform linux/amd64 -t <backend-repo>:<tag> services/backend
 docker push <backend-repo>:<tag>
 
-docker build -t <tileserver-repo>:<tag> services/tileserver
+docker pull --platform linux/amd64 maptiler/tileserver-gl:latest
+docker tag maptiler/tileserver-gl:latest <tileserver-repo>:<tag>
 docker push <tileserver-repo>:<tag>
 ```
 
@@ -83,12 +85,13 @@ Backend expects the new data bundle contract in `DATA_DIRECTORY`:
 - `features_bucketed_data.parquet`
 - `features_rankings_data.parquet`
 - `features_normalised_centred_data.parquet`
+- `constituencies.mbtiles`
 
 This stack sets `DATA_VERSION` on backend/tileserver task definitions.
+At task startup, ECS runs an `aws-cli` sidecar that syncs `s3://<data bucket>/releases/<data_version>/`
+into a shared task volume before the backend or tileserver container starts.
 
 ## Important
 
-This starter keeps infra simple. It assumes runtime images are prepared to access required data at startup.
-In the next step, add one of:
-- startup S3 sync in backend/tileserver images, or
-- shared EFS volume populated by a data release job.
+This starter keeps infra simple. It uses the default VPC and public subnets, and exposes the ALB directly on
+ports `80`, `8000`, and `8080`. It is suitable as a starter deployment, not a hardened production setup.
