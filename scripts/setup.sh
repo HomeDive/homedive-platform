@@ -27,8 +27,10 @@ echo "Aligning submodule origins and main branches..."
 git submodule foreach --recursive '
 url=$(git config -f "$toplevel/.gitmodules" --get "submodule.$name.url")
 git remote set-url origin "$url"
+git fetch origin
 git checkout main
 git branch --set-upstream-to=origin/main main || true
+git pull --ff-only origin main
 '
 
 echo "Checking submodule status..."
