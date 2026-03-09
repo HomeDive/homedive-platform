@@ -1,4 +1,4 @@
-aws_region    = "eu-west-2"
+aws_region    = "us-east-1"
 project_name  = "homedive"
 environment   = "prod"
 

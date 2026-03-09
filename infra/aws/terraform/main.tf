@@ -25,7 +25,8 @@ data "aws_iam_policy_document" "ecs_task_assume_role" {
 }
 
 locals {
-  name_prefix = "${var.project_name}-${var.environment}"
+  name_prefix         = "${var.project_name}-${var.environment}"
+  data_release_prefix = "releases/${var.data_version}"
   common_tags = {
     Project     = var.project_name
     Environment = var.environment
@@ -360,8 +361,37 @@ resource "aws_ecs_task_definition" "backend" {
   memory                   = tostring(var.backend_memory)
   execution_role_arn       = aws_iam_role.execution.arn
   task_role_arn            = aws_iam_role.task.arn
+  volume {
+    name = "backend-data"
+  }
 
   container_definitions = jsonencode([
+    {
+      name      = "data-sync"
+      image     = "public.ecr.aws/aws-cli/aws-cli:2.27.41"
+      essential = false
+      command = [
+        "s3",
+        "sync",
+        "s3://${aws_s3_bucket.data_artifacts.bucket}/${local.data_release_prefix}/",
+        var.data_directory
+      ]
+      mountPoints = [
+        {
+          sourceVolume  = "backend-data"
+          containerPath = var.data_directory
+          readOnly      = false
+        }
+      ]
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.backend.name
+          awslogs-region        = var.aws_region
+          awslogs-stream-prefix = "data-sync"
+        }
+      }
+    },
     {
       name      = "backend"
       image     = var.backend_image
@@ -376,6 +406,19 @@ resource "aws_ecs_task_definition" "backend" {
         { name = "DATA_DIRECTORY", value = var.data_directory },
         { name = "DATA_VERSION", value = var.data_version },
         { name = "FRONTEND_DOMAIN", value = var.frontend_domain }
+      ]
+      dependsOn = [
+        {
+          containerName = "data-sync"
+          condition     = "SUCCESS"
+        }
+      ]
+      mountPoints = [
+        {
+          sourceVolume  = "backend-data"
+          containerPath = var.data_directory
+          readOnly      = true
+        }
       ]
       logConfiguration = {
         logDriver = "awslogs"
@@ -399,12 +442,42 @@ resource "aws_ecs_task_definition" "tileserver" {
   memory                   = tostring(var.tileserver_memory)
   execution_role_arn       = aws_iam_role.execution.arn
   task_role_arn            = aws_iam_role.task.arn
+  volume {
+    name = "tiles-data"
+  }
 
   container_definitions = jsonencode([
+    {
+      name      = "tiles-data-sync"
+      image     = "public.ecr.aws/aws-cli/aws-cli:2.27.41"
+      essential = false
+      command = [
+        "s3",
+        "sync",
+        "s3://${aws_s3_bucket.data_artifacts.bucket}/${local.data_release_prefix}/",
+        "/data"
+      ]
+      mountPoints = [
+        {
+          sourceVolume  = "tiles-data"
+          containerPath = "/data"
+          readOnly      = false
+        }
+      ]
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.tileserver.name
+          awslogs-region        = var.aws_region
+          awslogs-stream-prefix = "data-sync"
+        }
+      }
+    },
     {
       name      = "tileserver"
       image     = var.tileserver_image
       essential = true
+      command   = ["--file", "/data/constituencies.mbtiles"]
       portMappings = [
         {
           containerPort = 8080
@@ -413,6 +486,19 @@ resource "aws_ecs_task_definition" "tileserver" {
       ]
       environment = [
         { name = "DATA_VERSION", value = var.data_version }
+      ]
+      dependsOn = [
+        {
+          containerName = "tiles-data-sync"
+          condition     = "SUCCESS"
+        }
+      ]
+      mountPoints = [
+        {
+          sourceVolume  = "tiles-data"
+          containerPath = "/data"
+          readOnly      = true
+        }
       ]
       logConfiguration = {
         logDriver = "awslogs"
