@@ -19,9 +19,9 @@ echo "Checking submodule status..."
 git submodule status
 
 echo "Creating env files from examples..."
-cp -n services/backend/.env.example services/backend/.env
-cp -n services/frontend/.env.example services/frontend/.env.local
-cp -n services/data/.env.example services/data/.env
+[[ -f services/backend/.env ]] || cp services/backend/.env.example services/backend/.env
+[[ -f services/frontend/.env.local ]] || cp services/frontend/.env.example services/frontend/.env.local
+[[ -f services/data/.env ]] || cp services/data/.env.example services/data/.env
 
 echo "Building Docker images..."
 docker compose build
