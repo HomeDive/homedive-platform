@@ -90,3 +90,68 @@ variable "data_version" {
   type        = string
   default     = "dev"
 }
+
+variable "supabase_url" {
+  description = "Shared Supabase URL used by frontend and backend"
+  type        = string
+}
+
+variable "frontend_api_base_url" {
+  description = "Backend base URL used by the frontend container"
+  type        = string
+  default     = ""
+}
+
+variable "frontend_next_public_tileserver_url" {
+  description = "Tileserver base URL used by the frontend container"
+  type        = string
+  default     = ""
+}
+
+variable "frontend_enable_mock_search" {
+  description = "Whether the frontend should use mocked search responses"
+  type        = bool
+  default     = false
+}
+
+variable "backend_llm_provider" {
+  description = "Backend LLM provider"
+  type        = string
+  default     = "gemini"
+}
+
+variable "backend_ollama_base_url" {
+  description = "Backend Ollama base URL when using the ollama provider"
+  type        = string
+  default     = ""
+}
+
+variable "backend_ollama_model" {
+  description = "Backend Ollama model when using the ollama provider"
+  type        = string
+  default     = ""
+}
+
+variable "backend_gemini_model" {
+  description = "Backend Gemini model"
+  type        = string
+  default     = "gemini-2.0-flash"
+}
+
+variable "backend_supabase_auth_enabled" {
+  description = "Whether backend Supabase auth is enabled"
+  type        = bool
+  default     = false
+}
+
+variable "backend_database_dev_or_prod" {
+  description = "Backend database mode"
+  type        = string
+  default     = "PROD"
+}
+
+variable "backend_log_level" {
+  description = "Backend log level"
+  type        = string
+  default     = "INFO"
+}

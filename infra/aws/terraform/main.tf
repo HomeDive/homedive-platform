@@ -25,8 +25,14 @@ data "aws_iam_policy_document" "ecs_task_assume_role" {
 }
 
 locals {
-  name_prefix         = "${var.project_name}-${var.environment}"
-  data_release_prefix = "releases/${var.data_version}"
+  name_prefix             = "${var.project_name}-${var.environment}"
+  data_release_prefix     = "releases/${var.data_version}"
+  frontend_api_base_url   = var.frontend_api_base_url != "" ? var.frontend_api_base_url : "http://${aws_lb.this.dns_name}:8000"
+  frontend_tileserver_url = var.frontend_next_public_tileserver_url != "" ? var.frontend_next_public_tileserver_url : "http://${aws_lb.this.dns_name}:8080"
+  frontend_supabase_publishable_key_secret_name = "/${var.project_name}/${var.environment}/frontend/next_public_supabase_publishable_key"
+  frontend_mapbox_token_secret_name             = "/${var.project_name}/${var.environment}/frontend/next_public_mapbox_token"
+  backend_gemini_api_key_secret_name            = "/${var.project_name}/${var.environment}/backend/gemini_api_key"
+  backend_supabase_key_secret_name              = "/${var.project_name}/${var.environment}/backend/supabase_key"
   common_tags = {
     Project     = var.project_name
     Environment = var.environment
@@ -336,8 +342,14 @@ resource "aws_ecs_task_definition" "frontend" {
         }
       ]
       environment = [
-        { name = "API_BASE_URL", value = "http://${aws_lb.this.dns_name}:8000" },
-        { name = "NEXT_PUBLIC_TILESERVER_URL", value = "http://${aws_lb.this.dns_name}:8080" }
+        { name = "NEXT_PUBLIC_SUPABASE_URL", value = var.supabase_url },
+        { name = "NEXT_PUBLIC_TILESERVER_URL", value = local.frontend_tileserver_url },
+        { name = "API_BASE_URL", value = local.frontend_api_base_url },
+        { name = "ENABLE_MOCK_SEARCH", value = tostring(var.frontend_enable_mock_search) }
+      ]
+      secrets = [
+        { name = "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", valueFrom = local.frontend_supabase_publishable_key_secret_name },
+        { name = "NEXT_PUBLIC_MAPBOX_TOKEN", valueFrom = local.frontend_mapbox_token_secret_name }
       ]
       logConfiguration = {
         logDriver = "awslogs"
@@ -403,9 +415,21 @@ resource "aws_ecs_task_definition" "backend" {
         }
       ]
       environment = [
+        { name = "LLM_PROVIDER", value = var.backend_llm_provider },
+        { name = "OLLAMA_BASE_URL", value = var.backend_ollama_base_url },
+        { name = "OLLAMA_MODEL", value = var.backend_ollama_model },
+        { name = "GEMINI_MODEL", value = var.backend_gemini_model },
         { name = "DATA_DIRECTORY", value = var.data_directory },
         { name = "DATA_VERSION", value = var.data_version },
-        { name = "FRONTEND_DOMAIN", value = var.frontend_domain }
+        { name = "FRONTEND_DOMAIN", value = var.frontend_domain },
+        { name = "SUPABASE_AUTH_ENABLED", value = tostring(var.backend_supabase_auth_enabled) },
+        { name = "SUPABASE_URL", value = var.supabase_url },
+        { name = "DATABASE_DEV_OR_PROD", value = var.backend_database_dev_or_prod },
+        { name = "LOG_LEVEL", value = var.backend_log_level }
+      ]
+      secrets = [
+        { name = "GEMINI_API_KEY", valueFrom = local.backend_gemini_api_key_secret_name },
+        { name = "SUPABASE_KEY", valueFrom = local.backend_supabase_key_secret_name }
       ]
       dependsOn = [
         {

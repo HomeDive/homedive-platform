@@ -1,8 +1,34 @@
+# Core deployment settings
 aws_region    = "us-east-1"
 project_name  = "homedive"
 environment   = "prod"
-frontend_domain = "https://homedive.co"
-data_version = "git-sha-from-publish-data"
-frontend_image   = "REPLACE_ME"
-backend_image    = "REPLACE_ME"
+
+# Service domains and data release
+frontend_domain = "REPLACE_ME" # REPLACE ME
+data_version    = "REPLACE_ME" # REPLACE ME
+supabase_url    = "REPLACE_ME" # REPLACE ME
+
+# Container images
+frontend_image   = "REPLACE_ME" # REPLACE ME
+backend_image    = "REPLACE_ME" # REPLACE ME
 tileserver_image = "maptiler/tileserver-gl:latest"
+
+# Frontend runtime configuration
+frontend_api_base_url             = ""
+frontend_next_public_tileserver_url = ""
+frontend_enable_mock_search       = false
+
+# Backend runtime configuration
+backend_llm_provider              = "gemini"
+backend_ollama_base_url           = ""
+backend_ollama_model              = ""
+backend_gemini_model              = "gemini-2.0-flash"
+backend_supabase_auth_enabled     = true
+backend_database_dev_or_prod      = "PROD"
+backend_log_level                 = "INFO"
+
+# Runtime secrets are looked up by Terraform using fixed names:
+# /<project_name>/<environment>/frontend/next_public_supabase_publishable_key
+# /<project_name>/<environment>/frontend/next_public_mapbox_token
+# /<project_name>/<environment>/backend/gemini_api_key
+# /<project_name>/<environment>/backend/supabase_key

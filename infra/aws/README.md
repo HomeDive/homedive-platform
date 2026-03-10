@@ -6,70 +6,113 @@ This stack deploys:
 - `tileserver`
 
 Terraform creates:
-- ECS/Fargate
-- ALB
-- ECR repos
-- S3 data bucket
+- ECS/Fargate services
+- an ALB
+- ECR repositories
+- an S3 data bucket
 - CloudWatch log groups
 
-Use `us-east-1`.
+Region: `us-east-1`
 
-## How to Deploy
+## Inputs
 
-1. Copy the example vars file:
+Copy the example vars file:
 
 ```sh
 cp infra/aws/terraform/terraform.tfvars.example infra/aws/terraform/terraform.tfvars
 ```
 
-2. Edit `infra/aws/terraform/terraform.tfvars` and ensure the following values are set:
+Then fill in the values marked `# REPLACE ME` in [`infra/aws/terraform/terraform.tfvars.example`](/Users/jack/Repos/HomeDive/homedive-platform/infra/aws/terraform/terraform.tfvars.example).
 
-```hcl
-aws_region = "us-east-1"
-project_name = "homedive"
-environment = "prod"
-frontend_domain = "https://homedive.co"
+## Runtime Config
+
+Non-secret runtime config lives in Terraform / `terraform.tfvars`.
+
+Shared non-secret values:
+- `supabase_url` -> frontend `NEXT_PUBLIC_SUPABASE_URL`, backend `SUPABASE_URL`
+
+Frontend non-secret values:
+- `API_BASE_URL`
+- `NEXT_PUBLIC_TILESERVER_URL`
+- `ENABLE_MOCK_SEARCH`
+
+Backend non-secret values:
+- `LLM_PROVIDER`
+- `OLLAMA_BASE_URL`
+- `OLLAMA_MODEL`
+- `GEMINI_MODEL`
+- `FRONTEND_DOMAIN`
+- `SUPABASE_AUTH_ENABLED`
+- `DATABASE_DEV_OR_PROD`
+- `DATA_DIRECTORY`
+- `DATA_VERSION`
+- `LOG_LEVEL`
+
+Secrets are not stored in Terraform vars. Terraform references fixed secret names and injects them into ECS task definitions through `secrets`.
+
+Required secret names:
+- `/${project_name}/${environment}/frontend/next_public_supabase_publishable_key`
+- `/${project_name}/${environment}/frontend/next_public_mapbox_token`
+- `/${project_name}/${environment}/backend/gemini_api_key`
+- `/${project_name}/${environment}/backend/supabase_key`
+
+For `project_name = "homedive"` and `environment = "prod"`, create these in AWS UI:
+- `/homedive/prod/frontend/next_public_supabase_publishable_key`
+- `/homedive/prod/frontend/next_public_mapbox_token`
+- `/homedive/prod/backend/gemini_api_key`
+- `/homedive/prod/backend/supabase_key`
+
+## Deploy Flow
+
+1. Run:
+
+```sh
+infra/aws/scripts/terraform.sh init
 ```
-These values will be populated in the following steps:
-- `frontend_image`
-- `backend_image`
-- `data_version`
 
-3. Run `infra/aws/scripts/terraform.sh init`.
+Run this once per clone/machine, or again if providers/backend config change or `.terraform/` is missing.
 
-You usually do this once per clone/machine, not for every release.
-Run it again only if providers/backend config change, `.terraform/` is removed, or you are on a fresh machine.
+2. Run:
 
-4. Run `infra/aws/scripts/terraform.sh validate`.
+```sh
+infra/aws/scripts/terraform.sh validate
+```
 
-5. Run `infra/aws/scripts/publish_image.sh frontend`.
+3. Publish the frontend image:
+
+```sh
+infra/aws/scripts/publish_image.sh frontend
+```
 
 Copy the printed image URI into `frontend_image`.
 
-6. Run `infra/aws/scripts/publish_image.sh backend`.
+4. Publish the backend image:
+
+```sh
+infra/aws/scripts/publish_image.sh backend
+```
 
 Copy the printed image URI into `backend_image`.
 
-7. Leave `tileserver_image` as the Docker Hub image unless you intentionally want to mirror it into ECR.
+5. Publish data artifacts:
 
-Default:
-
-```hcl
-tileserver_image = "maptiler/tileserver-gl:latest"
+```sh
+infra/aws/scripts/publish_data.sh
 ```
-
-8. Run `infra/aws/scripts/publish_data.sh`.
 
 Copy the printed manifest `release_version` into `data_version`.
 
-9. Run:
+6. Create the required secrets in AWS UI under the exact names listed above.
+
+7. Run:
 
 ```sh
 infra/aws/scripts/terraform.sh plan
 infra/aws/scripts/terraform.sh apply
 ```
 
-10. Verify:
+## Verify
+
 - frontend: `http://<alb_dns_name>:80`
 - backend: `http://<alb_dns_name>:8000/healthz`
 - tileserver: `http://<alb_dns_name>:8080`
@@ -81,21 +124,17 @@ cd infra/aws/terraform
 terraform output alb_dns_name
 ```
 
-## Where Values Come From
+## Value Sources
 
 - `frontend_image`: output of `infra/aws/scripts/publish_image.sh frontend`
 - `backend_image`: output of `infra/aws/scripts/publish_image.sh backend`
-- `tileserver_image`: use `maptiler/tileserver-gl:latest` unless you choose to mirror it into ECR
-- `data_version`: the `release_version` written into `manifest.json`, printed by `infra/aws/scripts/publish_data.sh`
+- `tileserver_image`: default Docker Hub image unless intentionally overridden
+- `data_version`: `release_version` from `manifest.json`, printed by `infra/aws/scripts/publish_data.sh`
+- secret values: entered in AWS UI under the fixed names above
 
-## Terraform Commands
+## Data Artifacts
 
-- `init`: prepare Terraform locally; does not change AWS
-- `validate`: check config; does not change AWS
-- `plan`: show proposed AWS changes
-- `apply`: perform AWS changes
-
-The data release synced to S3 must contain:
+The uploaded data release must contain:
 - `manifest.json`
 - `feature_meta.json`
 - `features_raw_data.parquet`
