@@ -16,6 +16,16 @@ This repo orchestrates HomeDive for development and testing.
 ./scripts/setup.sh
 ```
 
+Initialises submodules, installs hooks, creates env files, and builds Docker images.
+
+## Pull Submodule Changes
+
+```sh
+./scripts/pull.sh
+```
+
+Updates submodules to the latest `main` without touching any submodule that has local changes or untracked files.
+
 ## Environment Variable Files
 
 Fill in the required environment varibles from the Dashlane notes, in these files:

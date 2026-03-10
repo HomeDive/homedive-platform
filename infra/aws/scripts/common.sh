@@ -124,5 +124,7 @@ terraform_var_args() {
   [[ -n "${FRONTEND_DOMAIN:-}" ]] && args+=("-var=frontend_domain=${FRONTEND_DOMAIN}")
   [[ -n "${DATA_VERSION:-}" ]] && args+=("-var=data_version=${DATA_VERSION}")
 
-  printf '%s\n' "${args[@]}"
+  if [[ ${#args[@]} -gt 0 ]]; then
+    printf '%s\n' "${args[@]}"
+  fi
 }

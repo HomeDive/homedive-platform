@@ -3,14 +3,16 @@ aws_region    = "us-east-1"
 project_name  = "homedive"
 environment   = "prod"
 
-# Service domains and data release
-frontend_domain = "REPLACE_ME" # REPLACE ME
-data_version    = "REPLACE_ME" # REPLACE ME
-supabase_url    = "REPLACE_ME" # REPLACE ME
+# Service domains
+frontend_domain = "https://homedive.co"
+supabase_url    = "https://yridffwbvxytdvernhvb.supabase.co"
+
+# Data release
+data_version    = "a1b2c3d" # REPLACE ME
 
 # Container images
-frontend_image   = "REPLACE_ME" # REPLACE ME
-backend_image    = "REPLACE_ME" # REPLACE ME
+frontend_image   = "123456789012.dkr.ecr.us-east-1.amazonaws.com/homedive-frontend:a1b2c3d" # REPLACE ME
+backend_image    = "123456789012.dkr.ecr.us-east-1.amazonaws.com/homedive-backend:d4e5f6g" # REPLACE ME
 tileserver_image = "maptiler/tileserver-gl:latest"
 
 # Frontend runtime configuration

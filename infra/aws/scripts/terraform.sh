@@ -6,9 +6,9 @@ source "$SCRIPT_DIR/common.sh"
 
 usage() {
   cat <<'EOF'
-Usage: infra/aws/scripts/terraform.sh <init|validate|plan|apply> [terraform args...]
+Usage: infra/aws/scripts/terraform.sh <init|validate|plan|apply|destroy> [terraform args...]
 
-Environment overrides for plan/apply:
+Environment overrides for plan/apply/destroy:
   FRONTEND_IMAGE
   BACKEND_IMAGE
   TILESERVER_IMAGE
@@ -29,6 +29,8 @@ shift
 
 require_aws_cli_auth
 
+export AWS_PROFILE="${AWS_PROFILE:-$(aws_profile)}"
+
 cd "$TERRAFORM_DIR"
 
 case "$command" in
@@ -38,9 +40,15 @@ case "$command" in
   validate)
     exec terraform validate "$@"
     ;;
-  plan|apply)
-    mapfile -t tf_vars < <(terraform_var_args)
-    exec terraform "$command" "${tf_vars[@]}" "$@"
+  plan|apply|destroy)
+    tf_vars=()
+    while IFS= read -r tf_var; do
+      tf_vars+=("$tf_var")
+    done < <(terraform_var_args)
+    if [[ ${#tf_vars[@]} -gt 0 ]]; then
+      exec terraform "$command" "${tf_vars[@]}" "$@"
+    fi
+    exec terraform "$command" "$@"
     ;;
   *)
     usage
