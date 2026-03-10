@@ -15,7 +15,7 @@ Environment overrides for plan/apply:
   FRONTEND_DOMAIN
   DATA_VERSION
   AWS_REGION
-  AWS_PROFILE
+  AWS_PROFILE (defaults to homedive)
 EOF
 }
 
@@ -26,6 +26,8 @@ fi
 
 command="$1"
 shift
+
+require_aws_cli_auth
 
 cd "$TERRAFORM_DIR"
 

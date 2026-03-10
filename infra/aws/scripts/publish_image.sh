@@ -13,7 +13,7 @@ Defaults:
 
 Environment:
   AWS_REGION
-  AWS_PROFILE
+  AWS_PROFILE (defaults to homedive)
   IMAGE_TAG
 EOF
 }
@@ -29,6 +29,8 @@ if [[ "$service" != "frontend" && "$service" != "backend" ]]; then
   usage
   exit 1
 fi
+
+require_aws_cli_auth
 
 tag="${IMAGE_TAG:-${2:-$(service_git_sha "$service")}}"
 repo_url="$(ecr_repo_url "$service")"

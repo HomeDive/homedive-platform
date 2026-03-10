@@ -9,8 +9,6 @@ data "aws_subnets" "default" {
   }
 }
 
-data "aws_caller_identity" "current" {}
-
 data "aws_iam_policy_document" "ecs_task_assume_role" {
   statement {
     effect = "Allow"
@@ -26,6 +24,7 @@ data "aws_iam_policy_document" "ecs_task_assume_role" {
 
 locals {
   name_prefix             = "${var.project_name}-${var.environment}"
+  ecr_repo_prefix         = var.project_name
   data_release_prefix     = "releases/${var.data_version}"
   frontend_api_base_url   = var.frontend_api_base_url != "" ? var.frontend_api_base_url : "http://${aws_lb.this.dns_name}:8000"
   frontend_tileserver_url = var.frontend_next_public_tileserver_url != "" ? var.frontend_next_public_tileserver_url : "http://${aws_lb.this.dns_name}:8080"
@@ -41,7 +40,7 @@ locals {
 }
 
 resource "aws_s3_bucket" "data_artifacts" {
-  bucket = "${local.name_prefix}-data-${data.aws_caller_identity.current.account_id}"
+  bucket = "homedive-data-artefacts"
   tags   = local.common_tags
 }
 
@@ -61,19 +60,19 @@ resource "aws_s3_bucket_public_access_block" "data_artifacts" {
 }
 
 resource "aws_ecr_repository" "frontend" {
-  name                 = "${local.name_prefix}-frontend"
+  name                 = "${local.ecr_repo_prefix}-frontend"
   image_tag_mutability = "MUTABLE"
   tags                 = local.common_tags
 }
 
 resource "aws_ecr_repository" "backend" {
-  name                 = "${local.name_prefix}-backend"
+  name                 = "${local.ecr_repo_prefix}-backend"
   image_tag_mutability = "MUTABLE"
   tags                 = local.common_tags
 }
 
 resource "aws_ecr_repository" "tileserver" {
-  name                 = "${local.name_prefix}-tileserver"
+  name                 = "${local.ecr_repo_prefix}-tileserver"
   image_tag_mutability = "MUTABLE"
   tags                 = local.common_tags
 }
