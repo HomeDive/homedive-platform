@@ -1,9 +1,12 @@
 [submodule "services/backend"]
 	path = services/backend
 	url = git@github.com:HomeDive/homedive-backend.git
+	ignore = all
 [submodule "services/frontend"]
 	path = services/frontend
 	url = git@github.com:HomeDive/homedive-frontend.git
+	ignore = all
 [submodule "services/data"]
 	path = services/data
 	url = git@github.com:HomeDive/homedive-data.git
+	ignore = all
