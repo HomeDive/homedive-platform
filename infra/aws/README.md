@@ -1,84 +1,101 @@
-# AWS Deployment (Terraform + ECS)
+# AWS Deploy
 
-This directory contains a simple, production-oriented starter deployment for:
-- frontend (always on)
-- backend (always on)
-- tileserver (always on)
+This stack deploys:
+- `frontend`
+- `backend`
+- `tileserver`
 
-It also provisions:
-- ECS cluster (Fargate)
-- ALB listeners on ports `80` (frontend), `8000` (backend), `8080` (tileserver)
-- ECR repositories
-- S3 bucket for data artifacts
+Terraform creates:
+- ECS/Fargate
+- ALB
+- ECR repos
+- S3 data bucket
 - CloudWatch log groups
 
-## Prerequisites
+Use `us-east-1`.
 
-- Terraform >= 1.5
-- AWS credentials configured locally
-- Container images already built and pushed (`frontend`, `backend`, `tileserver`)
-- Use `us-east-1` consistently for AWS CLI, Docker image tags, and Terraform variables
+## How to Deploy
 
-## Apply
+1. Copy the example vars file:
 
 ```sh
-cd infra/aws/terraform
-cp terraform.tfvars.example terraform.tfvars
-# edit terraform.tfvars
-terraform init
-terraform plan
-terraform apply
+cp infra/aws/terraform/terraform.tfvars.example infra/aws/terraform/terraform.tfvars
 ```
 
-## Deployment Steps
+2. Edit `infra/aws/terraform/terraform.tfvars` and ensure the following values are set:
 
-1. Build and push service images:
-
-```sh
-# Example only; use your actual account/region/repo names from terraform outputs
-aws ecr get-login-password --region <region> | docker login --username AWS --password-stdin <account>.dkr.ecr.<region>.amazonaws.com
-
-docker build --platform linux/amd64 -t <frontend-repo>:<tag> services/frontend
-docker push <frontend-repo>:<tag>
-
-docker build --platform linux/amd64 -t <backend-repo>:<tag> services/backend
-docker push <backend-repo>:<tag>
-
-docker pull --platform linux/amd64 maptiler/tileserver-gl:latest
-docker tag maptiler/tileserver-gl:latest <tileserver-repo>:<tag>
-docker push <tileserver-repo>:<tag>
+```hcl
+aws_region = "us-east-1"
+project_name = "homedive"
+environment = "prod"
+frontend_domain = "https://homedive.co"
 ```
-
-2. Set image URIs and environment values in `infra/aws/terraform/terraform.tfvars`:
+These values will be populated in the following steps:
 - `frontend_image`
 - `backend_image`
-- `tileserver_image`
-- `frontend_domain`
 - `data_version`
 
-3. Deploy/update infrastructure and ECS services:
+3. Run `infra/aws/scripts/terraform.sh init`.
 
-```sh
-cd infra/aws/terraform
-terraform init
-terraform plan
-terraform apply
+You usually do this once per clone/machine, not for every release.
+Run it again only if providers/backend config change, `.terraform/` is removed, or you are on a fresh machine.
+
+4. Run `infra/aws/scripts/terraform.sh validate`.
+
+5. Run `infra/aws/scripts/publish_image.sh frontend`.
+
+Copy the printed image URI into `frontend_image`.
+
+6. Run `infra/aws/scripts/publish_image.sh backend`.
+
+Copy the printed image URI into `backend_image`.
+
+7. Leave `tileserver_image` as the Docker Hub image unless you intentionally want to mirror it into ECR.
+
+Default:
+
+```hcl
+tileserver_image = "maptiler/tileserver-gl:latest"
 ```
 
-4. Build and publish a data release bundle (from `services/data`) to S3 under a versioned prefix (for example `releases/<data_version>/`).
+8. Run `infra/aws/scripts/publish_data.sh`.
 
-5. Roll backend + tileserver to the same `data_version`:
-- update `data_version` in `terraform.tfvars`
-- run `terraform apply` again.
+Copy the printed manifest `release_version` into `data_version`.
 
-6. Verify health:
+9. Run:
+
+```sh
+infra/aws/scripts/terraform.sh plan
+infra/aws/scripts/terraform.sh apply
+```
+
+10. Verify:
 - frontend: `http://<alb_dns_name>:80`
 - backend: `http://<alb_dns_name>:8000/healthz`
 - tileserver: `http://<alb_dns_name>:8080`
 
-## Data Bundle Contract
+Get the ALB DNS name with:
 
-Backend expects the new data bundle contract in `DATA_DIRECTORY`:
+```sh
+cd infra/aws/terraform
+terraform output alb_dns_name
+```
+
+## Where Values Come From
+
+- `frontend_image`: output of `infra/aws/scripts/publish_image.sh frontend`
+- `backend_image`: output of `infra/aws/scripts/publish_image.sh backend`
+- `tileserver_image`: use `maptiler/tileserver-gl:latest` unless you choose to mirror it into ECR
+- `data_version`: the `release_version` written into `manifest.json`, printed by `infra/aws/scripts/publish_data.sh`
+
+## Terraform Commands
+
+- `init`: prepare Terraform locally; does not change AWS
+- `validate`: check config; does not change AWS
+- `plan`: show proposed AWS changes
+- `apply`: perform AWS changes
+
+The data release synced to S3 must contain:
 - `manifest.json`
 - `feature_meta.json`
 - `features_raw_data.parquet`
@@ -87,11 +104,4 @@ Backend expects the new data bundle contract in `DATA_DIRECTORY`:
 - `features_normalised_centred_data.parquet`
 - `constituencies.mbtiles`
 
-This stack sets `DATA_VERSION` on backend/tileserver task definitions.
-At task startup, ECS runs an `aws-cli` sidecar that syncs `s3://<data bucket>/releases/<data_version>/`
-into a shared task volume before the backend or tileserver container starts.
-
-## Important
-
-This starter keeps infra simple. It uses the default VPC and public subnets, and exposes the ALB directly on
-ports `80`, `8000`, and `8080`. It is suitable as a starter deployment, not a hardened production setup.
+`infra/aws/scripts/publish_data.sh` sets `DATA_VERSION` for the data build, verifies that `manifest.json` contains the same `release_version`, and uploads to `releases/<release_version>/`.

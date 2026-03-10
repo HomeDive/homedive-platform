@@ -1,12 +1,8 @@
 aws_region    = "us-east-1"
 project_name  = "homedive"
 environment   = "prod"
-
-# Example: <account>.dkr.ecr.<region>.amazonaws.com/homedive-prod-frontend:latest
+frontend_domain = "https://homedive.co"
+data_version = "git-sha-from-publish-data"
 frontend_image   = "REPLACE_ME"
 backend_image    = "REPLACE_ME"
-tileserver_image = "REPLACE_ME"
-
-frontend_domain = "https://app.homedive.co.uk"
-
-data_version = "2026-03-08"
+tileserver_image = "maptiler/tileserver-gl:latest"
