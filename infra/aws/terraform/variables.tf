@@ -86,7 +86,7 @@ variable "data_directory" {
 }
 
 variable "data_version" {
-  description = "Data release identifier (for deployment metadata)"
+  description = "Manifest release_version for the data bundle stored under releases/<data_version>/"
   type        = string
   default     = "dev"
 }
