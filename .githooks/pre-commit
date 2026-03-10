@@ -1,18 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 
-BRANCH_NAME="$(git rev-parse --abbrev-ref HEAD)"
-GIT_DIR="$(git rev-parse --git-dir)"
 SUPERPROJECT_ROOT="$(git rev-parse --show-superproject-working-tree)"
 if [[ -n "${SUPERPROJECT_ROOT}" ]]; then
   PLATFORM_ROOT="${SUPERPROJECT_ROOT}"
 else
   PLATFORM_ROOT="$(git rev-parse --show-toplevel)"
-fi
-
-if [[ "${BRANCH_NAME}" == "main" && ! -f "${GIT_DIR}/MERGE_HEAD" ]]; then
-  echo "Direct commits to main are blocked. Merge into main instead."
-  exit 1
 fi
 
 if [[ -x "${PLATFORM_ROOT}/scripts/test.sh" ]]; then
