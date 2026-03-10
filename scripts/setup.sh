@@ -9,7 +9,7 @@ chmod +x .githooks/pre-commit
 
 echo "Initializing Git submodules..."
 git submodule sync --recursive
-git submodule update --init --remote --recursive
+git submodule update --init --recursive
 
 echo "Installing pre-commit hooks into submodule local hooks..."
 git submodule foreach --recursive '
@@ -25,6 +25,13 @@ git submodule foreach --recursive '
 url=$(git config -f "$toplevel/.gitmodules" --get "submodule.$name.url")
 git remote set-url origin "$url"
 git fetch origin
+
+# Never touch submodules that have local edits or untracked files.
+if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
+  echo "⚠️  Skipping $name (local changes or untracked files detected)"
+  exit 0
+fi
+
 git checkout main
 git branch --set-upstream-to=origin/main main || true
 git pull --ff-only origin main
