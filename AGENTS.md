@@ -41,6 +41,8 @@ Populate secrets/values from Dashlane into:
 - `services/frontend/.env.local`
 - `services/data/.env`
 
+Keep each repo's `.env.example` up to date with every env var that repo uses. Keep Terraform variables and defaults aligned with those env vars whenever infrastructure wiring depends on them.
+
 ## Data Contract (Cross-Repo)
 
 `services/data` produces artifacts consumed by `services/backend`:
