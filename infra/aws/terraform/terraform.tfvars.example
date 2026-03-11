@@ -3,24 +3,26 @@ aws_region   = "us-east-1"
 project_name = "homedive"
 environment  = "prod"
 
-# Service domains
-frontend_domain = "https://homedive.co"
-supabase_url    = "https://yridffwbvxytdvernhvb.supabase.co"
+# Public frontend
+frontend_domain              = "https://homedive.co"
+frontend_acm_certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/00000000-0000-0000-0000-000000000000" # REPLACE ME
+
+# Shared app config
+supabase_url = "https://yridffwbvxytdvernhvb.supabase.co"
 
 # Data release
-data_version = "a1b2c3d" # REPLACE ME
+data_version = "1234567" # REPLACE ME
 
-# Container images
-frontend_image   = "123456789012.dkr.ecr.us-east-1.amazonaws.com/homedive-frontend:a1b2c3d" # REPLACE ME
-backend_image    = "123456789012.dkr.ecr.us-east-1.amazonaws.com/homedive-backend:d4e5f6g" # REPLACE ME
-tileserver_image = "maptiler/tileserver-gl:latest"
+# Published container images
+frontend_image = "123456789012.dkr.ecr.us-east-1.amazonaws.com/homedive-frontend:1234567" # REPLACE ME
+backend_image  = "123456789012.dkr.ecr.us-east-1.amazonaws.com/homedive-backend:1234567" # REPLACE ME
 
-# Frontend runtime configuration
-frontend_api_base_url               = ""
-frontend_next_public_tileserver_url = ""
-frontend_enable_mock_search         = false
+# Frontend runtime
+frontend_api_base_url                 = ""
+frontend_tileserver_internal_base_url = ""
+frontend_enable_mock_search           = false
 
-# Backend runtime configuration
+# Backend runtime
 backend_llm_provider          = "gemini"
 backend_ollama_base_url       = ""
 backend_ollama_model          = ""
@@ -28,6 +30,9 @@ backend_gemini_model          = "gemini-2.0-flash"
 backend_supabase_auth_enabled = true
 backend_database_dev_or_prod  = "PROD"
 backend_log_level             = "INFO"
+
+# Tileserver runtime
+tileserver_image = "maptiler/tileserver-gl:latest"
 
 # Runtime secrets are looked up by Terraform using fixed names:
 # /<project_name>/<environment>/frontend/next_public_supabase_publishable_key

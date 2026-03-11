@@ -37,6 +37,8 @@ repo_url="$(ecr_repo_url "$service")"
 image_uri="${repo_url}:${tag}"
 context_dir="$(service_dir "$service")"
 
+ensure_ecr_repo "$service"
+
 echo "Publishing ${service} image to ${image_uri}" >&2
 docker_login_ecr >&2
 

@@ -45,6 +45,23 @@ project_name() {
   printf '%s\n' "$(tfvar_string project_name)"
 }
 
+frontend_domain() {
+  printf '%s\n' "$(tfvar_string frontend_domain)"
+}
+
+frontend_domain_host() {
+  local domain
+  domain="$(frontend_domain)"
+  domain="${domain#https://}"
+  domain="${domain#http://}"
+  domain="${domain%/}"
+  printf '%s\n' "$domain"
+}
+
+data_artifacts_bucket_name() {
+  printf '%s\n' "homedive-data-artefacts"
+}
+
 aws_cli() {
   aws --profile "$(aws_profile)" "$@"
 }
@@ -85,6 +102,88 @@ ecr_repo_url() {
     "$(aws_account_id)" \
     "$(aws_region)" \
     "$(ecr_repo_name "$service")"
+}
+
+find_acm_certificate_arn() {
+  local domain="$1"
+  local arn
+  local candidate_arns
+
+  if [[ -z "$domain" ]]; then
+    return 1
+  fi
+
+  arn="$(
+    aws_cli acm list-certificates \
+      --region "$(aws_region)" \
+      --certificate-statuses ISSUED \
+      --query "CertificateSummaryList[?DomainName=='${domain}'] | [0].CertificateArn" \
+      --output text
+  )"
+
+  if [[ -n "$arn" && "$arn" != "None" ]]; then
+    printf '%s\n' "$arn"
+    return 0
+  fi
+
+  candidate_arns="$(
+    aws_cli acm list-certificates \
+      --region "$(aws_region)" \
+      --certificate-statuses ISSUED \
+      --query 'CertificateSummaryList[].CertificateArn' \
+      --output text
+  )"
+
+  if [[ -z "$candidate_arns" || "$candidate_arns" == "None" ]]; then
+    return 1
+  fi
+
+  for arn in $candidate_arns; do
+    if [[ "$(
+      aws_cli acm describe-certificate \
+        --region "$(aws_region)" \
+        --certificate-arn "$arn" \
+        --query "contains(Certificate.SubjectAlternativeNames, '${domain}')" \
+        --output text
+    )" == "True" ]]; then
+      printf '%s\n' "$arn"
+      return 0
+    fi
+  done
+
+  return 1
+}
+
+ensure_ecr_repo() {
+  local service="$1"
+
+  if aws_cli ecr describe-repositories \
+    --region "$(aws_region)" \
+    --repository-names "$(ecr_repo_name "$service")" >/dev/null 2>&1; then
+    return
+  fi
+
+  aws_cli ecr create-repository \
+    --region "$(aws_region)" \
+    --repository-name "$(ecr_repo_name "$service")" >/dev/null
+}
+
+ensure_data_artifacts_bucket() {
+  local bucket_name
+  bucket_name="$(data_artifacts_bucket_name)"
+
+  if aws_cli s3api head-bucket --bucket "$bucket_name" >/dev/null 2>&1; then
+    return
+  fi
+
+  if [[ "$(aws_region)" == "us-east-1" ]]; then
+    aws_cli s3api create-bucket --bucket "$bucket_name" >/dev/null
+    return
+  fi
+
+  aws_cli s3api create-bucket \
+    --bucket "$bucket_name" \
+    --create-bucket-configuration "LocationConstraint=$(aws_region)" >/dev/null
 }
 
 docker_login_ecr() {

@@ -9,6 +9,24 @@ data "aws_subnets" "default" {
   }
 }
 
+data "aws_caller_identity" "current" {}
+
+data "aws_secretsmanager_secret" "frontend_supabase_publishable_key" {
+  name = "/${var.project_name}/${var.environment}/frontend/next_public_supabase_publishable_key"
+}
+
+data "aws_secretsmanager_secret" "frontend_mapbox_token" {
+  name = "/${var.project_name}/${var.environment}/frontend/next_public_mapbox_token"
+}
+
+data "aws_secretsmanager_secret" "backend_gemini_api_key" {
+  name = "/${var.project_name}/${var.environment}/backend/gemini_api_key"
+}
+
+data "aws_secretsmanager_secret" "backend_supabase_key" {
+  name = "/${var.project_name}/${var.environment}/backend/supabase_key"
+}
+
 data "aws_iam_policy_document" "ecs_task_assume_role" {
   statement {
     effect = "Allow"
@@ -23,55 +41,29 @@ data "aws_iam_policy_document" "ecs_task_assume_role" {
 }
 
 locals {
-  name_prefix                              = "${var.project_name}-${var.environment}"
-  data_artifacts_bucket_name               = "homedive-data-artefacts"
-  data_release_prefix                      = "releases/${var.data_version}"
-  frontend_public_url                      = var.frontend_domain != "" ? var.frontend_domain : "http://${aws_lb.this.dns_name}"
-  frontend_api_base_url                    = var.frontend_api_base_url != "" ? var.frontend_api_base_url : "http://${aws_lb.this.dns_name}:8000"
-  frontend_tileserver_url                  = var.frontend_next_public_tileserver_url != "" ? var.frontend_next_public_tileserver_url : "http://${aws_lb.this.dns_name}:8080"
-  frontend_supabase_publishable_key_secret = "/${var.project_name}/${var.environment}/frontend/next_public_supabase_publishable_key"
-  frontend_mapbox_token_secret             = "/${var.project_name}/${var.environment}/frontend/next_public_mapbox_token"
-  backend_gemini_api_key_secret            = "/${var.project_name}/${var.environment}/backend/gemini_api_key"
-  backend_supabase_key_secret              = "/${var.project_name}/${var.environment}/backend/supabase_key"
+  name_prefix                           = "${var.project_name}-${var.environment}"
+  internal_dns_namespace_name           = "${local.name_prefix}.internal"
+  data_artifacts_bucket_name            = "homedive-data-artefacts"
+  data_artifacts_bucket_arn             = "arn:aws:s3:::${local.data_artifacts_bucket_name}"
+  data_release_prefix                   = "releases/${var.data_version}"
+  frontend_public_url                   = var.frontend_domain != "" ? trimsuffix(var.frontend_domain, "/") : "http://${aws_lb.this.dns_name}"
+  frontend_api_base_url                 = var.frontend_api_base_url != "" ? var.frontend_api_base_url : "http://${aws_service_discovery_service.backend.name}.${aws_service_discovery_private_dns_namespace.internal.name}:8000"
+  frontend_tileserver_internal_base_url = var.frontend_tileserver_internal_base_url != "" ? var.frontend_tileserver_internal_base_url : "http://${aws_service_discovery_service.tileserver.name}.${aws_service_discovery_private_dns_namespace.internal.name}:8080"
+  frontend_tiles_proxy_url              = "${local.frontend_public_url}/api/tiles"
+  frontend_ecr_repo_url                 = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/${var.project_name}-frontend"
+  backend_ecr_repo_url                  = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/${var.project_name}-backend"
+  execution_secret_arns = [
+    data.aws_secretsmanager_secret.frontend_supabase_publishable_key.arn,
+    data.aws_secretsmanager_secret.frontend_mapbox_token.arn,
+    data.aws_secretsmanager_secret.backend_gemini_api_key.arn,
+    data.aws_secretsmanager_secret.backend_supabase_key.arn,
+  ]
 
   common_tags = {
     Project     = var.project_name
     Environment = var.environment
     ManagedBy   = "terraform"
   }
-}
-
-resource "aws_s3_bucket" "data_artifacts" {
-  bucket = local.data_artifacts_bucket_name
-  tags   = local.common_tags
-}
-
-resource "aws_s3_bucket_versioning" "data_artifacts" {
-  bucket = aws_s3_bucket.data_artifacts.id
-
-  versioning_configuration {
-    status = "Enabled"
-  }
-}
-
-resource "aws_s3_bucket_public_access_block" "data_artifacts" {
-  bucket                  = aws_s3_bucket.data_artifacts.id
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
-}
-
-resource "aws_ecr_repository" "frontend" {
-  name                 = "${var.project_name}-frontend"
-  image_tag_mutability = "MUTABLE"
-  tags                 = local.common_tags
-}
-
-resource "aws_ecr_repository" "backend" {
-  name                 = "${var.project_name}-backend"
-  image_tag_mutability = "MUTABLE"
-  tags                 = local.common_tags
 }
 
 resource "aws_ecs_cluster" "this" {
@@ -108,6 +100,31 @@ resource "aws_iam_role_policy_attachment" "execution" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
+resource "aws_iam_role_policy" "execution_secrets_read" {
+  name = "${local.name_prefix}-execution-secrets-read"
+  role = aws_iam_role.execution.id
+
+  policy = jsonencode({
+    Version = "2012-10-17",
+    Statement = [
+      {
+        Effect = "Allow",
+        Action = [
+          "secretsmanager:GetSecretValue",
+        ],
+        Resource = local.execution_secret_arns
+      },
+      {
+        Effect = "Allow",
+        Action = [
+          "kms:Decrypt",
+        ],
+        Resource = "*"
+      }
+    ]
+  })
+}
+
 resource "aws_iam_role" "task" {
   name               = "${local.name_prefix}-ecs-task-role"
   assume_role_policy = data.aws_iam_policy_document.ecs_task_assume_role.json
@@ -127,17 +144,65 @@ resource "aws_iam_role_policy" "task_s3_read" {
           "s3:GetBucketLocation",
           "s3:ListBucket"
         ],
-        Resource = aws_s3_bucket.data_artifacts.arn
+        Resource = local.data_artifacts_bucket_arn
       },
       {
         Effect = "Allow",
         Action = [
           "s3:GetObject"
         ],
-        Resource = "${aws_s3_bucket.data_artifacts.arn}/*"
+        Resource = "${local.data_artifacts_bucket_arn}/*"
       }
     ]
   })
+}
+
+resource "aws_service_discovery_private_dns_namespace" "internal" {
+  name = local.internal_dns_namespace_name
+  vpc  = data.aws_vpc.default.id
+  tags = local.common_tags
+}
+
+resource "aws_service_discovery_service" "backend" {
+  name = "backend"
+
+  dns_config {
+    namespace_id = aws_service_discovery_private_dns_namespace.internal.id
+
+    dns_records {
+      ttl  = 10
+      type = "A"
+    }
+
+    routing_policy = "MULTIVALUE"
+  }
+
+  health_check_custom_config {
+    failure_threshold = 1
+  }
+
+  tags = local.common_tags
+}
+
+resource "aws_service_discovery_service" "tileserver" {
+  name = "tileserver"
+
+  dns_config {
+    namespace_id = aws_service_discovery_private_dns_namespace.internal.id
+
+    dns_records {
+      ttl  = 10
+      type = "A"
+    }
+
+    routing_policy = "MULTIVALUE"
+  }
+
+  health_check_custom_config {
+    failure_threshold = 1
+  }
+
+  tags = local.common_tags
 }
 
 resource "aws_security_group" "alb" {
@@ -153,15 +218,8 @@ resource "aws_security_group" "alb" {
   }
 
   ingress {
-    from_port   = 8000
-    to_port     = 8000
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    from_port   = 8080
-    to_port     = 8080
+    from_port   = 443
+    to_port     = 443
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
@@ -189,17 +247,17 @@ resource "aws_security_group" "ecs" {
   }
 
   ingress {
-    from_port       = 8000
-    to_port         = 8000
-    protocol        = "tcp"
-    security_groups = [aws_security_group.alb.id]
+    from_port = 8000
+    to_port   = 8000
+    protocol  = "tcp"
+    self      = true
   }
 
   ingress {
-    from_port       = 8080
-    to_port         = 8080
-    protocol        = "tcp"
-    security_groups = [aws_security_group.alb.id]
+    from_port = 8080
+    to_port   = 8080
+    protocol  = "tcp"
+    self      = true
   }
 
   egress {
@@ -239,43 +297,8 @@ resource "aws_lb_target_group" "frontend" {
   }
 }
 
-resource "aws_lb_target_group" "backend" {
-  name        = "${substr(local.name_prefix, 0, 18)}-be-tg"
-  port        = 8000
-  protocol    = "HTTP"
-  target_type = "ip"
-  vpc_id      = data.aws_vpc.default.id
-
-  health_check {
-    path                = "/healthz"
-    protocol            = "HTTP"
-    matcher             = "200-399"
-    interval            = 30
-    timeout             = 5
-    healthy_threshold   = 2
-    unhealthy_threshold = 3
-  }
-}
-
-resource "aws_lb_target_group" "tileserver" {
-  name        = "${substr(local.name_prefix, 0, 18)}-ts-tg"
-  port        = 8080
-  protocol    = "HTTP"
-  target_type = "ip"
-  vpc_id      = data.aws_vpc.default.id
-
-  health_check {
-    path                = "/"
-    protocol            = "HTTP"
-    matcher             = "200-399"
-    interval            = 30
-    timeout             = 5
-    healthy_threshold   = 2
-    unhealthy_threshold = 3
-  }
-}
-
-resource "aws_lb_listener" "frontend" {
+resource "aws_lb_listener" "frontend_http_forward" {
+  count             = var.frontend_acm_certificate_arn == "" ? 1 : 0
   load_balancer_arn = aws_lb.this.arn
   port              = 80
   protocol          = "HTTP"
@@ -286,25 +309,34 @@ resource "aws_lb_listener" "frontend" {
   }
 }
 
-resource "aws_lb_listener" "backend" {
+resource "aws_lb_listener" "frontend_http_redirect" {
+  count             = var.frontend_acm_certificate_arn != "" ? 1 : 0
   load_balancer_arn = aws_lb.this.arn
-  port              = 8000
+  port              = 80
   protocol          = "HTTP"
 
   default_action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.backend.arn
+    type = "redirect"
+
+    redirect {
+      port        = "443"
+      protocol    = "HTTPS"
+      status_code = "HTTP_301"
+    }
   }
 }
 
-resource "aws_lb_listener" "tileserver" {
+resource "aws_lb_listener" "frontend_https" {
+  count             = var.frontend_acm_certificate_arn != "" ? 1 : 0
   load_balancer_arn = aws_lb.this.arn
-  port              = 8080
-  protocol          = "HTTP"
+  port              = 443
+  protocol          = "HTTPS"
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+  certificate_arn   = var.frontend_acm_certificate_arn
 
   default_action {
     type             = "forward"
-    target_group_arn = aws_lb_target_group.tileserver.arn
+    target_group_arn = aws_lb_target_group.frontend.arn
   }
 }
 
@@ -330,13 +362,13 @@ resource "aws_ecs_task_definition" "frontend" {
       ]
       environment = [
         { name = "NEXT_PUBLIC_SUPABASE_URL", value = var.supabase_url },
-        { name = "NEXT_PUBLIC_TILESERVER_URL", value = local.frontend_tileserver_url },
         { name = "API_BASE_URL", value = local.frontend_api_base_url },
+        { name = "TILESERVER_INTERNAL_BASE_URL", value = local.frontend_tileserver_internal_base_url },
         { name = "ENABLE_MOCK_SEARCH", value = tostring(var.frontend_enable_mock_search) }
       ]
       secrets = [
-        { name = "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", valueFrom = local.frontend_supabase_publishable_key_secret },
-        { name = "NEXT_PUBLIC_MAPBOX_TOKEN", valueFrom = local.frontend_mapbox_token_secret }
+        { name = "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", valueFrom = data.aws_secretsmanager_secret.frontend_supabase_publishable_key.arn },
+        { name = "NEXT_PUBLIC_MAPBOX_TOKEN", valueFrom = data.aws_secretsmanager_secret.frontend_mapbox_token.arn }
       ]
       logConfiguration = {
         logDriver = "awslogs"
@@ -373,7 +405,7 @@ resource "aws_ecs_task_definition" "backend" {
       command = [
         "s3",
         "sync",
-        "s3://${aws_s3_bucket.data_artifacts.bucket}/${local.data_release_prefix}/",
+        "s3://${local.data_artifacts_bucket_name}/${local.data_release_prefix}/",
         var.data_directory
       ]
       mountPoints = [
@@ -410,14 +442,14 @@ resource "aws_ecs_task_definition" "backend" {
         { name = "DATA_DIRECTORY", value = var.data_directory },
         { name = "DATA_VERSION", value = var.data_version },
         { name = "FRONTEND_DOMAIN", value = local.frontend_public_url },
-        { name = "SUPABASE_AUTH_ENABLED", value = tostring(var.backend_supabase_auth_enabled) },
+        { name = "SUPABASE_AUTH_ENABLED", value = var.backend_supabase_auth_enabled ? "TRUE" : "FALSE" },
         { name = "SUPABASE_URL", value = var.supabase_url },
         { name = "DATABASE_DEV_OR_PROD", value = var.backend_database_dev_or_prod },
         { name = "LOG_LEVEL", value = var.backend_log_level }
       ]
       secrets = [
-        { name = "GEMINI_API_KEY", valueFrom = local.backend_gemini_api_key_secret },
-        { name = "SUPABASE_KEY", valueFrom = local.backend_supabase_key_secret }
+        { name = "GEMINI_API_KEY", valueFrom = data.aws_secretsmanager_secret.backend_gemini_api_key.arn },
+        { name = "SUPABASE_KEY", valueFrom = data.aws_secretsmanager_secret.backend_supabase_key.arn }
       ]
       dependsOn = [
         {
@@ -467,7 +499,7 @@ resource "aws_ecs_task_definition" "tileserver" {
       command = [
         "s3",
         "sync",
-        "s3://${aws_s3_bucket.data_artifacts.bucket}/${local.data_release_prefix}/",
+        "s3://${local.data_artifacts_bucket_name}/${local.data_release_prefix}/",
         "/data"
       ]
       mountPoints = [
@@ -546,8 +578,12 @@ resource "aws_ecs_service" "frontend" {
     container_port   = 3000
   }
 
-  depends_on = [aws_lb_listener.frontend]
-  tags       = local.common_tags
+  depends_on = [
+    aws_lb_listener.frontend_http_forward,
+    aws_lb_listener.frontend_http_redirect,
+    aws_lb_listener.frontend_https
+  ]
+  tags = local.common_tags
 }
 
 resource "aws_ecs_service" "backend" {
@@ -563,14 +599,11 @@ resource "aws_ecs_service" "backend" {
     assign_public_ip = true
   }
 
-  load_balancer {
-    target_group_arn = aws_lb_target_group.backend.arn
-    container_name   = "backend"
-    container_port   = 8000
+  service_registries {
+    registry_arn = aws_service_discovery_service.backend.arn
   }
 
-  depends_on = [aws_lb_listener.backend]
-  tags       = local.common_tags
+  tags = local.common_tags
 }
 
 resource "aws_ecs_service" "tileserver" {
@@ -586,12 +619,9 @@ resource "aws_ecs_service" "tileserver" {
     assign_public_ip = true
   }
 
-  load_balancer {
-    target_group_arn = aws_lb_target_group.tileserver.arn
-    container_name   = "tileserver"
-    container_port   = 8080
+  service_registries {
+    registry_arn = aws_service_discovery_service.tileserver.arn
   }
 
-  depends_on = [aws_lb_listener.tileserver]
-  tags       = local.common_tags
+  tags = local.common_tags
 }

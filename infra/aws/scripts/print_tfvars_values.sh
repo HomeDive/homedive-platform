@@ -30,7 +30,7 @@ latest_data_version() {
 
   latest_key="$(
     aws_cli s3api list-objects-v2 \
-      --bucket homedive-data-artefacts \
+      --bucket "$(data_artifacts_bucket_name)" \
       --prefix releases/ \
       --query 'reverse(sort_by(Contents, &LastModified))[0].Key' \
       --output text
@@ -44,8 +44,19 @@ require_aws_cli_auth
 frontend_tag="$(latest_image_tag frontend)"
 backend_tag="$(latest_image_tag backend)"
 data_version="$(latest_data_version)"
+frontend_host="$(frontend_domain_host)"
+frontend_acm_certificate_arn=""
+
+if [[ -n "$frontend_host" ]]; then
+  frontend_acm_certificate_arn="$(find_acm_certificate_arn "$frontend_host" || true)"
+fi
+
+if [[ -z "$frontend_acm_certificate_arn" ]]; then
+  echo "No issued ACM certificate found for ${frontend_host:-the configured frontend domain} in $(aws_region)." >&2
+fi
 
 cat <<EOF
+frontend_acm_certificate_arn = "${frontend_acm_certificate_arn}"
 frontend_image = "$(ecr_repo_url frontend):${frontend_tag}"
 backend_image = "$(ecr_repo_url backend):${backend_tag}"
 data_version = "${data_version}"

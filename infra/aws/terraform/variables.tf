@@ -75,7 +75,13 @@ variable "tileserver_memory" {
 }
 
 variable "frontend_domain" {
-  description = "Frontend URL used by backend CORS"
+  description = "Public frontend URL used by backend CORS and frontend links"
+  type        = string
+  default     = ""
+}
+
+variable "frontend_acm_certificate_arn" {
+  description = "ACM certificate ARN for the public frontend HTTPS listener"
   type        = string
   default     = ""
 }
@@ -98,13 +104,13 @@ variable "supabase_url" {
 }
 
 variable "frontend_api_base_url" {
-  description = "Backend base URL used by the frontend container"
+  description = "Private backend base URL used by the frontend container"
   type        = string
   default     = ""
 }
 
-variable "frontend_next_public_tileserver_url" {
-  description = "Tileserver base URL used by the frontend container"
+variable "frontend_tileserver_internal_base_url" {
+  description = "Private tileserver base URL used by the frontend container"
   type        = string
   default     = ""
 }

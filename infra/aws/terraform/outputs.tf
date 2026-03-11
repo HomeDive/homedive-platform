@@ -11,11 +11,15 @@ output "backend_url" {
 }
 
 output "tileserver_url" {
-  value = local.frontend_tileserver_url
+  value = local.frontend_tileserver_internal_base_url
+}
+
+output "tiles_proxy_url" {
+  value = local.frontend_tiles_proxy_url
 }
 
 output "data_artifacts_bucket" {
-  value = aws_s3_bucket.data_artifacts.bucket
+  value = local.data_artifacts_bucket_name
 }
 
 output "ecs_cluster_name" {
@@ -23,9 +27,9 @@ output "ecs_cluster_name" {
 }
 
 output "frontend_ecr_repo_url" {
-  value = aws_ecr_repository.frontend.repository_url
+  value = local.frontend_ecr_repo_url
 }
 
 output "backend_ecr_repo_url" {
-  value = aws_ecr_repository.backend.repository_url
+  value = local.backend_ecr_repo_url
 }
