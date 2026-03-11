@@ -445,7 +445,9 @@ resource "aws_ecs_task_definition" "backend" {
         { name = "SUPABASE_AUTH_ENABLED", value = var.backend_supabase_auth_enabled ? "TRUE" : "FALSE" },
         { name = "SUPABASE_URL", value = var.supabase_url },
         { name = "DATABASE_DEV_OR_PROD", value = var.backend_database_dev_or_prod },
-        { name = "LOG_LEVEL", value = var.backend_log_level }
+        { name = "LOG_LEVEL", value = var.backend_log_level },
+        { name = "TIER_B_SEARCH_LIMIT", value = tostring(var.backend_tier_b_search_limit) },
+        { name = "TIER_C_SEARCH_LIMIT", value = tostring(var.backend_tier_c_search_limit) }
       ]
       secrets = [
         { name = "GEMINI_API_KEY", valueFrom = data.aws_secretsmanager_secret.backend_gemini_api_key.arn },

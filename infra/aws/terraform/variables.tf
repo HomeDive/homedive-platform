@@ -162,3 +162,15 @@ variable "backend_log_level" {
   type        = string
   default     = "INFO"
 }
+
+variable "backend_tier_b_search_limit" {
+  description = "Backend monthly search limit for Tier B users"
+  type        = number
+  default     = 5
+}
+
+variable "backend_tier_c_search_limit" {
+  description = "Backend monthly search limit for Tier C users"
+  type        = number
+  default     = 1000
+}
