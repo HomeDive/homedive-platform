@@ -23,15 +23,17 @@ data "aws_iam_policy_document" "ecs_task_assume_role" {
 }
 
 locals {
-  name_prefix             = "${var.project_name}-${var.environment}"
-  ecr_repo_prefix         = var.project_name
-  data_release_prefix     = "releases/${var.data_version}"
-  frontend_api_base_url   = var.frontend_api_base_url != "" ? var.frontend_api_base_url : "http://${aws_lb.this.dns_name}:8000"
-  frontend_tileserver_url = var.frontend_next_public_tileserver_url != "" ? var.frontend_next_public_tileserver_url : "http://${aws_lb.this.dns_name}:8080"
-  frontend_supabase_publishable_key_secret_name = "/${var.project_name}/${var.environment}/frontend/next_public_supabase_publishable_key"
-  frontend_mapbox_token_secret_name             = "/${var.project_name}/${var.environment}/frontend/next_public_mapbox_token"
-  backend_gemini_api_key_secret_name            = "/${var.project_name}/${var.environment}/backend/gemini_api_key"
-  backend_supabase_key_secret_name              = "/${var.project_name}/${var.environment}/backend/supabase_key"
+  name_prefix                              = "${var.project_name}-${var.environment}"
+  data_artifacts_bucket_name               = "homedive-data-artefacts"
+  data_release_prefix                      = "releases/${var.data_version}"
+  frontend_public_url                      = var.frontend_domain != "" ? var.frontend_domain : "http://${aws_lb.this.dns_name}"
+  frontend_api_base_url                    = var.frontend_api_base_url != "" ? var.frontend_api_base_url : "http://${aws_lb.this.dns_name}:8000"
+  frontend_tileserver_url                  = var.frontend_next_public_tileserver_url != "" ? var.frontend_next_public_tileserver_url : "http://${aws_lb.this.dns_name}:8080"
+  frontend_supabase_publishable_key_secret = "/${var.project_name}/${var.environment}/frontend/next_public_supabase_publishable_key"
+  frontend_mapbox_token_secret             = "/${var.project_name}/${var.environment}/frontend/next_public_mapbox_token"
+  backend_gemini_api_key_secret            = "/${var.project_name}/${var.environment}/backend/gemini_api_key"
+  backend_supabase_key_secret              = "/${var.project_name}/${var.environment}/backend/supabase_key"
+
   common_tags = {
     Project     = var.project_name
     Environment = var.environment
@@ -40,12 +42,13 @@ locals {
 }
 
 resource "aws_s3_bucket" "data_artifacts" {
-  bucket = "homedive-data-artefacts"
+  bucket = local.data_artifacts_bucket_name
   tags   = local.common_tags
 }
 
 resource "aws_s3_bucket_versioning" "data_artifacts" {
   bucket = aws_s3_bucket.data_artifacts.id
+
   versioning_configuration {
     status = "Enabled"
   }
@@ -60,19 +63,13 @@ resource "aws_s3_bucket_public_access_block" "data_artifacts" {
 }
 
 resource "aws_ecr_repository" "frontend" {
-  name                 = "${local.ecr_repo_prefix}-frontend"
+  name                 = "${var.project_name}-frontend"
   image_tag_mutability = "MUTABLE"
   tags                 = local.common_tags
 }
 
 resource "aws_ecr_repository" "backend" {
-  name                 = "${local.ecr_repo_prefix}-backend"
-  image_tag_mutability = "MUTABLE"
-  tags                 = local.common_tags
-}
-
-resource "aws_ecr_repository" "tileserver" {
-  name                 = "${local.ecr_repo_prefix}-tileserver"
+  name                 = "${var.project_name}-backend"
   image_tag_mutability = "MUTABLE"
   tags                 = local.common_tags
 }
@@ -120,19 +117,24 @@ resource "aws_iam_role" "task" {
 resource "aws_iam_role_policy" "task_s3_read" {
   name = "${local.name_prefix}-task-s3-read"
   role = aws_iam_role.task.id
+
   policy = jsonencode({
     Version = "2012-10-17",
     Statement = [
       {
         Effect = "Allow",
         Action = [
-          "s3:GetObject",
+          "s3:GetBucketLocation",
           "s3:ListBucket"
         ],
-        Resource = [
-          aws_s3_bucket.data_artifacts.arn,
-          "${aws_s3_bucket.data_artifacts.arn}/*"
-        ]
+        Resource = aws_s3_bucket.data_artifacts.arn
+      },
+      {
+        Effect = "Allow",
+        Action = [
+          "s3:GetObject"
+        ],
+        Resource = "${aws_s3_bucket.data_artifacts.arn}/*"
       }
     ]
   })
@@ -142,86 +144,72 @@ resource "aws_security_group" "alb" {
   name        = "${local.name_prefix}-alb-sg"
   description = "ALB security group"
   vpc_id      = data.aws_vpc.default.id
-  tags        = local.common_tags
-}
 
-resource "aws_security_group_rule" "alb_ingress_http" {
-  type              = "ingress"
-  from_port         = 80
-  to_port           = 80
-  protocol          = "tcp"
-  cidr_blocks       = ["0.0.0.0/0"]
-  security_group_id = aws_security_group.alb.id
-}
+  ingress {
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
 
-resource "aws_security_group_rule" "alb_ingress_backend" {
-  type              = "ingress"
-  from_port         = 8000
-  to_port           = 8000
-  protocol          = "tcp"
-  cidr_blocks       = ["0.0.0.0/0"]
-  security_group_id = aws_security_group.alb.id
-}
+  ingress {
+    from_port   = 8000
+    to_port     = 8000
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
 
-resource "aws_security_group_rule" "alb_ingress_tileserver" {
-  type              = "ingress"
-  from_port         = 8080
-  to_port           = 8080
-  protocol          = "tcp"
-  cidr_blocks       = ["0.0.0.0/0"]
-  security_group_id = aws_security_group.alb.id
-}
+  ingress {
+    from_port   = 8080
+    to_port     = 8080
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
 
-resource "aws_security_group_rule" "alb_egress" {
-  type              = "egress"
-  from_port         = 0
-  to_port           = 0
-  protocol          = "-1"
-  cidr_blocks       = ["0.0.0.0/0"]
-  security_group_id = aws_security_group.alb.id
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = local.common_tags
 }
 
 resource "aws_security_group" "ecs" {
   name        = "${local.name_prefix}-ecs-sg"
   description = "ECS task security group"
   vpc_id      = data.aws_vpc.default.id
-  tags        = local.common_tags
-}
 
-resource "aws_security_group_rule" "ecs_ingress_frontend" {
-  type                     = "ingress"
-  from_port                = 3000
-  to_port                  = 3000
-  protocol                 = "tcp"
-  source_security_group_id = aws_security_group.alb.id
-  security_group_id        = aws_security_group.ecs.id
-}
+  ingress {
+    from_port       = 3000
+    to_port         = 3000
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb.id]
+  }
 
-resource "aws_security_group_rule" "ecs_ingress_backend" {
-  type                     = "ingress"
-  from_port                = 8000
-  to_port                  = 8000
-  protocol                 = "tcp"
-  source_security_group_id = aws_security_group.alb.id
-  security_group_id        = aws_security_group.ecs.id
-}
+  ingress {
+    from_port       = 8000
+    to_port         = 8000
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb.id]
+  }
 
-resource "aws_security_group_rule" "ecs_ingress_tileserver" {
-  type                     = "ingress"
-  from_port                = 8080
-  to_port                  = 8080
-  protocol                 = "tcp"
-  source_security_group_id = aws_security_group.alb.id
-  security_group_id        = aws_security_group.ecs.id
-}
+  ingress {
+    from_port       = 8080
+    to_port         = 8080
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb.id]
+  }
 
-resource "aws_security_group_rule" "ecs_egress" {
-  type              = "egress"
-  from_port         = 0
-  to_port           = 0
-  protocol          = "-1"
-  cidr_blocks       = ["0.0.0.0/0"]
-  security_group_id = aws_security_group.ecs.id
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = local.common_tags
 }
 
 resource "aws_lb" "this" {
@@ -347,8 +335,8 @@ resource "aws_ecs_task_definition" "frontend" {
         { name = "ENABLE_MOCK_SEARCH", value = tostring(var.frontend_enable_mock_search) }
       ]
       secrets = [
-        { name = "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", valueFrom = local.frontend_supabase_publishable_key_secret_name },
-        { name = "NEXT_PUBLIC_MAPBOX_TOKEN", valueFrom = local.frontend_mapbox_token_secret_name }
+        { name = "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", valueFrom = local.frontend_supabase_publishable_key_secret },
+        { name = "NEXT_PUBLIC_MAPBOX_TOKEN", valueFrom = local.frontend_mapbox_token_secret }
       ]
       logConfiguration = {
         logDriver = "awslogs"
@@ -372,6 +360,7 @@ resource "aws_ecs_task_definition" "backend" {
   memory                   = tostring(var.backend_memory)
   execution_role_arn       = aws_iam_role.execution.arn
   task_role_arn            = aws_iam_role.task.arn
+
   volume {
     name = "backend-data"
   }
@@ -420,15 +409,15 @@ resource "aws_ecs_task_definition" "backend" {
         { name = "GEMINI_MODEL", value = var.backend_gemini_model },
         { name = "DATA_DIRECTORY", value = var.data_directory },
         { name = "DATA_VERSION", value = var.data_version },
-        { name = "FRONTEND_DOMAIN", value = var.frontend_domain },
+        { name = "FRONTEND_DOMAIN", value = local.frontend_public_url },
         { name = "SUPABASE_AUTH_ENABLED", value = tostring(var.backend_supabase_auth_enabled) },
         { name = "SUPABASE_URL", value = var.supabase_url },
         { name = "DATABASE_DEV_OR_PROD", value = var.backend_database_dev_or_prod },
         { name = "LOG_LEVEL", value = var.backend_log_level }
       ]
       secrets = [
-        { name = "GEMINI_API_KEY", valueFrom = local.backend_gemini_api_key_secret_name },
-        { name = "SUPABASE_KEY", valueFrom = local.backend_supabase_key_secret_name }
+        { name = "GEMINI_API_KEY", valueFrom = local.backend_gemini_api_key_secret },
+        { name = "SUPABASE_KEY", valueFrom = local.backend_supabase_key_secret }
       ]
       dependsOn = [
         {
@@ -465,6 +454,7 @@ resource "aws_ecs_task_definition" "tileserver" {
   memory                   = tostring(var.tileserver_memory)
   execution_role_arn       = aws_iam_role.execution.arn
   task_role_arn            = aws_iam_role.task.arn
+
   volume {
     name = "tiles-data"
   }

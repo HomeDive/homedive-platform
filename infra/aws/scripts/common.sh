@@ -45,10 +45,6 @@ project_name() {
   printf '%s\n' "$(tfvar_string project_name)"
 }
 
-environment_name() {
-  printf '%s\n' "$(tfvar_string environment)"
-}
-
 aws_cli() {
   aws --profile "$(aws_profile)" "$@"
 }

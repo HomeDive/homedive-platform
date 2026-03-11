@@ -27,7 +27,7 @@ require_aws_cli_auth
 
 data_version="${DATA_VERSION:-${1:-$(service_git_sha data)}}"
 build_dir="$(service_dir data)/build"
-bucket_name="${DATA_ARTIFACTS_BUCKET:-homedive-data-artefacts}"
+bucket_name="homedive-data-artefacts"
 
 echo "Building data release ${data_version}" >&2
 DATA_VERSION="$data_version" "$REPO_ROOT/scripts/build_data.sh" >&2

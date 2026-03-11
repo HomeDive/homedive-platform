@@ -10,22 +10,23 @@ variable "project_name" {
 
 variable "environment" {
   type    = string
-  default = "dev"
+  default = "prod"
 }
 
 variable "frontend_image" {
-  description = "ECR image URI (or any registry URI) for frontend"
+  description = "ECR image URI for frontend"
   type        = string
 }
 
 variable "backend_image" {
-  description = "ECR image URI (or any registry URI) for backend"
+  description = "ECR image URI for backend"
   type        = string
 }
 
 variable "tileserver_image" {
-  description = "ECR image URI (or any registry URI) for tileserver"
+  description = "Container image URI for tileserver"
   type        = string
+  default     = "maptiler/tileserver-gl:latest"
 }
 
 variable "frontend_desired_count" {
@@ -45,38 +46,38 @@ variable "tileserver_desired_count" {
 
 variable "frontend_cpu" {
   type    = number
-  default = 512
+  default = 256
 }
 
 variable "frontend_memory" {
   type    = number
-  default = 1024
+  default = 512
 }
 
 variable "backend_cpu" {
   type    = number
-  default = 1024
+  default = 512
 }
 
 variable "backend_memory" {
   type    = number
-  default = 2048
+  default = 1024
 }
 
 variable "tileserver_cpu" {
   type    = number
-  default = 512
+  default = 256
 }
 
 variable "tileserver_memory" {
   type    = number
-  default = 1024
+  default = 512
 }
 
 variable "frontend_domain" {
   description = "Frontend URL used by backend CORS"
   type        = string
-  default     = "http://localhost:3000"
+  default     = ""
 }
 
 variable "data_directory" {

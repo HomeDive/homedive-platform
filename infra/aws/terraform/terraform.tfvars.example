@@ -1,14 +1,14 @@
 # Core deployment settings
-aws_region    = "us-east-1"
-project_name  = "homedive"
-environment   = "prod"
+aws_region   = "us-east-1"
+project_name = "homedive"
+environment  = "prod"
 
 # Service domains
 frontend_domain = "https://homedive.co"
 supabase_url    = "https://yridffwbvxytdvernhvb.supabase.co"
 
 # Data release
-data_version    = "a1b2c3d" # REPLACE ME
+data_version = "a1b2c3d" # REPLACE ME
 
 # Container images
 frontend_image   = "123456789012.dkr.ecr.us-east-1.amazonaws.com/homedive-frontend:a1b2c3d" # REPLACE ME
@@ -16,18 +16,18 @@ backend_image    = "123456789012.dkr.ecr.us-east-1.amazonaws.com/homedive-backen
 tileserver_image = "maptiler/tileserver-gl:latest"
 
 # Frontend runtime configuration
-frontend_api_base_url             = ""
+frontend_api_base_url               = ""
 frontend_next_public_tileserver_url = ""
-frontend_enable_mock_search       = false
+frontend_enable_mock_search         = false
 
 # Backend runtime configuration
-backend_llm_provider              = "gemini"
-backend_ollama_base_url           = ""
-backend_ollama_model              = ""
-backend_gemini_model              = "gemini-2.0-flash"
-backend_supabase_auth_enabled     = true
-backend_database_dev_or_prod      = "PROD"
-backend_log_level                 = "INFO"
+backend_llm_provider          = "gemini"
+backend_ollama_base_url       = ""
+backend_ollama_model          = ""
+backend_gemini_model          = "gemini-2.0-flash"
+backend_supabase_auth_enabled = true
+backend_database_dev_or_prod  = "PROD"
+backend_log_level             = "INFO"
 
 # Runtime secrets are looked up by Terraform using fixed names:
 # /<project_name>/<environment>/frontend/next_public_supabase_publishable_key
