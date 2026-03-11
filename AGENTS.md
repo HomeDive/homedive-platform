@@ -55,6 +55,10 @@ Keep each repo's `.env.example` up to date with every env var that repo uses. Ke
 
 Backend validates checksums from `manifest.json` on startup.
 
+## Commits and pre-commit hook
+
+Commits trigger a pre-commit hook that runs the test suite. The hook must be allowed to complete; do not circumvent it (e.g. with `--no-verify` or any other means).
+
 ## Change Policy
 
 - Keep orchestration logic in platform scripts.
