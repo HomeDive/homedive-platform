@@ -121,6 +121,12 @@ variable "frontend_enable_mock_search" {
   default     = false
 }
 
+variable "frontend_google_analytics_id" {
+  description = "GA4 measurement ID exposed to the frontend"
+  type        = string
+  default     = ""
+}
+
 variable "backend_llm_provider" {
   description = "Backend LLM provider"
   type        = string

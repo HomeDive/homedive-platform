@@ -21,6 +21,7 @@ backend_image  = "123456789012.dkr.ecr.us-east-1.amazonaws.com/homedive-backend:
 frontend_api_base_url                 = ""
 frontend_tileserver_internal_base_url = ""
 frontend_enable_mock_search           = false
+frontend_google_analytics_id          = "G-V027F158VZ"
 
 # Backend runtime
 backend_llm_provider          = "gemini"

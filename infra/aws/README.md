@@ -16,6 +16,7 @@ For runtime troubleshooting, see [`LOGS.md`](/Users/jack/Repos/HomeDive/homedive
 Start from `infra/aws/terraform/terraform.tfvars.example`.
 
 All runtime values are listed explicitly there. Leave `frontend_api_base_url` and `frontend_tileserver_internal_base_url` blank unless you need to override the default private ECS service-discovery URLs.
+Set `frontend_google_analytics_id` to your GA4 measurement ID to enable Google Analytics in production, or leave it blank to disable analytics.
 
 The ACM certificate must be in `us-east-1`. Point `homedive.co` at the ALB from your existing DNS provider after `apply`.
 

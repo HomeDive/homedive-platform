@@ -364,7 +364,8 @@ resource "aws_ecs_task_definition" "frontend" {
         { name = "NEXT_PUBLIC_SUPABASE_URL", value = var.supabase_url },
         { name = "API_BASE_URL", value = local.frontend_api_base_url },
         { name = "TILESERVER_INTERNAL_BASE_URL", value = local.frontend_tileserver_internal_base_url },
-        { name = "ENABLE_MOCK_SEARCH", value = tostring(var.frontend_enable_mock_search) }
+        { name = "ENABLE_MOCK_SEARCH", value = tostring(var.frontend_enable_mock_search) },
+        { name = "NEXT_PUBLIC_GOOGLE_ANALYTICS_ID", value = var.frontend_google_analytics_id }
       ]
       secrets = [
         { name = "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", valueFrom = data.aws_secretsmanager_secret.frontend_supabase_publishable_key.arn },
