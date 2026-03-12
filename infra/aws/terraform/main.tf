@@ -443,7 +443,6 @@ resource "aws_ecs_task_definition" "backend" {
         { name = "DATA_DIRECTORY", value = var.data_directory },
         { name = "DATA_VERSION", value = var.data_version },
         { name = "FRONTEND_DOMAIN", value = local.frontend_public_url },
-        { name = "SUPABASE_AUTH_ENABLED", value = var.backend_supabase_auth_enabled ? "TRUE" : "FALSE" },
         { name = "SUPABASE_URL", value = var.supabase_url },
         { name = "DATABASE_DEV_OR_PROD", value = var.backend_database_dev_or_prod },
         { name = "LOG_LEVEL", value = var.backend_log_level },

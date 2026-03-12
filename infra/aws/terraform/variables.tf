@@ -151,12 +151,6 @@ variable "backend_gemini_model" {
   default     = "gemini-2.0-flash"
 }
 
-variable "backend_supabase_auth_enabled" {
-  description = "Whether backend Supabase auth is enabled"
-  type        = bool
-  default     = false
-}
-
 variable "backend_database_dev_or_prod" {
   description = "Backend database mode"
   type        = string
