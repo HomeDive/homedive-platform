@@ -39,7 +39,7 @@ require_file "$build_dir/feature_meta.json"
 require_file "$build_dir/features_raw_data.parquet"
 require_file "$build_dir/features_bucketed_data.parquet"
 require_file "$build_dir/features_rankings_data.parquet"
-require_file "$build_dir/features_normalised_centred_data.parquet"
+require_file "$build_dir/features_normalised_data.parquet"
 require_file "$build_dir/constituencies.mbtiles"
 
 s3_prefix="s3://${bucket_name}/releases/${data_version}/"

@@ -121,6 +121,18 @@ trap cleanup SIGINT SIGTERM EXIT
 
 echo "Running HomeDive containerized dev stack..."
 echo "Enabled services: ${DOCKER_SERVICES[*]}"
+
+FRONTEND_API_BASE_URL_OVERRIDE=""
+if contains_service "frontend" "${DOCKER_SERVICES[@]}" && ! contains_service "backend" "${DOCKER_SERVICES[@]}"; then
+  FRONTEND_API_BASE_URL_OVERRIDE="${FRONTEND_API_BASE_URL:-http://host.docker.internal:8000}"
+  echo "Backend is disabled; frontend API_BASE_URL will use ${FRONTEND_API_BASE_URL_OVERRIDE}"
+fi
+
 echo "Press Ctrl+C to stop."
 
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up --no-deps "${DOCKER_SERVICES[@]}"
+if [[ -n "$FRONTEND_API_BASE_URL_OVERRIDE" ]]; then
+  FRONTEND_API_BASE_URL="$FRONTEND_API_BASE_URL_OVERRIDE" \
+    docker compose -f docker-compose.yml -f docker-compose.dev.yml up --no-deps "${DOCKER_SERVICES[@]}"
+else
+  docker compose -f docker-compose.yml -f docker-compose.dev.yml up --no-deps "${DOCKER_SERVICES[@]}"
+fi

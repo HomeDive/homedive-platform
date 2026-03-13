@@ -51,7 +51,7 @@ Keep each repo's `.env.example` up to date with every env var that repo uses. Ke
 - `features_raw_data.parquet`
 - `features_bucketed_data.parquet`
 - `features_rankings_data.parquet`
-- `features_normalised_centred_data.parquet`
+- `features_normalised_data.parquet`
 
 Backend validates checksums from `manifest.json` on startup.
 
