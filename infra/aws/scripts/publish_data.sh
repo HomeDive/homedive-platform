@@ -36,10 +36,7 @@ DATA_VERSION="$data_version" "$REPO_ROOT/scripts/build_data.sh" >&2
 
 require_file "$build_dir/manifest.json"
 require_file "$build_dir/feature_meta.json"
-require_file "$build_dir/features_raw_data.parquet"
-require_file "$build_dir/features_bucketed_data.parquet"
-require_file "$build_dir/features_rankings_data.parquet"
-require_file "$build_dir/features_normalised_data.parquet"
+require_file "$build_dir/features_data.parquet"
 require_file "$build_dir/constituencies.mbtiles"
 
 s3_prefix="s3://${bucket_name}/releases/${data_version}/"
