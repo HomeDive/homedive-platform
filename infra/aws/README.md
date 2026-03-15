@@ -37,6 +37,10 @@ Create these in AWS Secrets Manager before `apply`:
 - `/${project_name}/${environment}/frontend/next_public_mapbox_token`
 - `/${project_name}/${environment}/backend/gemini_api_key`
 - `/${project_name}/${environment}/backend/supabase_key`
+- `/${project_name}/${environment}/backend/stripe_secret_key`
+- `/${project_name}/${environment}/backend/stripe_webhook_secret`
+
+Set `backend_stripe_price_id` in `terraform.tfvars` to the recurring Stripe Price ID for HomeDive+.
 
 ## Deploy
 

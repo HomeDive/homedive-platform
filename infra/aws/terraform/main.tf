@@ -27,6 +27,14 @@ data "aws_secretsmanager_secret" "backend_supabase_key" {
   name = "/${var.project_name}/${var.environment}/backend/supabase_key"
 }
 
+data "aws_secretsmanager_secret" "backend_stripe_secret_key" {
+  name = "/${var.project_name}/${var.environment}/backend/stripe_secret_key"
+}
+
+data "aws_secretsmanager_secret" "backend_stripe_webhook_secret" {
+  name = "/${var.project_name}/${var.environment}/backend/stripe_webhook_secret"
+}
+
 data "aws_iam_policy_document" "ecs_task_assume_role" {
   statement {
     effect = "Allow"
@@ -57,6 +65,8 @@ locals {
     data.aws_secretsmanager_secret.frontend_mapbox_token.arn,
     data.aws_secretsmanager_secret.backend_gemini_api_key.arn,
     data.aws_secretsmanager_secret.backend_supabase_key.arn,
+    data.aws_secretsmanager_secret.backend_stripe_secret_key.arn,
+    data.aws_secretsmanager_secret.backend_stripe_webhook_secret.arn,
   ]
 
   common_tags = {
@@ -447,11 +457,14 @@ resource "aws_ecs_task_definition" "backend" {
         { name = "DATABASE_DEV_OR_PROD", value = var.backend_database_dev_or_prod },
         { name = "LOG_LEVEL", value = var.backend_log_level },
         { name = "TIER_B_SEARCH_LIMIT", value = tostring(var.backend_tier_b_search_limit) },
-        { name = "TIER_C_SEARCH_LIMIT", value = tostring(var.backend_tier_c_search_limit) }
+        { name = "TIER_C_SEARCH_LIMIT", value = tostring(var.backend_tier_c_search_limit) },
+        { name = "STRIPE_PRICE_ID", value = var.backend_stripe_price_id }
       ]
       secrets = [
         { name = "GEMINI_API_KEY", valueFrom = data.aws_secretsmanager_secret.backend_gemini_api_key.arn },
-        { name = "SUPABASE_KEY", valueFrom = data.aws_secretsmanager_secret.backend_supabase_key.arn }
+        { name = "SUPABASE_KEY", valueFrom = data.aws_secretsmanager_secret.backend_supabase_key.arn },
+        { name = "STRIPE_SECRET_KEY", valueFrom = data.aws_secretsmanager_secret.backend_stripe_secret_key.arn },
+        { name = "STRIPE_WEBHOOK_SECRET", valueFrom = data.aws_secretsmanager_secret.backend_stripe_webhook_secret.arn }
       ]
       dependsOn = [
         {

@@ -174,3 +174,9 @@ variable "backend_tier_c_search_limit" {
   type        = number
   default     = 1000
 }
+
+variable "backend_stripe_price_id" {
+  description = "Stripe recurring price ID for HomeDive+"
+  type        = string
+  default     = ""
+}

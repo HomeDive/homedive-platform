@@ -59,6 +59,26 @@ Disable services:
 ./scripts/run.sh --disable tileserver,ollama
 ```
 
+## Stripe Sandbox Dev Flow
+
+Use a Stripe `Sandbox` for local subscription development and keep `Live` for production.
+
+Set these in `services/backend/.env`:
+- `STRIPE_SECRET_KEY=sk_test_...` from the sandbox
+- `STRIPE_PRICE_ID=price_...` from the sandbox
+
+The frontend does not need Stripe secrets. It only needs `API_BASE_URL` in `services/frontend/.env.local`.
+
+Create the webhook destination in the sandbox Workbench with the path `/api/stripe/webhook`, then run:
+
+```sh
+stripe listen --api-key <sandbox-sk_test_key> --load-from-webhooks-api --forward-to localhost:3000
+```
+
+`--load-from-webhooks-api` reuses the event subscriptions and path from the Stripe Workbench webhook, so with HomeDive it forwards to `http://localhost:3000/api/stripe/webhook`.
+
+Copy the `whsec_...` printed by `stripe listen` into `services/backend/.env` as `STRIPE_WEBHOOK_SECRET`, then restart the backend.
+
 ## Run Tests In Docker
 
 ```sh
