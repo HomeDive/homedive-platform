@@ -1,15 +1,16 @@
 #!/bin/bash
 set -euo pipefail
 
-SUPERPROJECT_ROOT="$(git rev-parse --show-superproject-working-tree)"
+HOOK_REPO_ROOT="$(git rev-parse --show-toplevel)"
+SUPERPROJECT_ROOT="$(git rev-parse --show-superproject-working-tree 2>/dev/null || true)"
 if [[ -n "${SUPERPROJECT_ROOT}" ]]; then
   PLATFORM_ROOT="${SUPERPROJECT_ROOT}"
 else
-  PLATFORM_ROOT="$(git rev-parse --show-toplevel)"
+  PLATFORM_ROOT="${HOOK_REPO_ROOT}"
 fi
 
 if [[ -x "${PLATFORM_ROOT}/scripts/test.sh" ]]; then
-  echo "Running checks via ${PLATFORM_ROOT}/scripts/test.sh..."
+  echo "Running changed checks via ${PLATFORM_ROOT}/scripts/test.sh..."
   cd "${PLATFORM_ROOT}"
-  ./scripts/test.sh
+  HOOK_REPO_ROOT="${HOOK_REPO_ROOT}" TEST_CHANGED_SCOPE=staged ./scripts/test.sh
 fi

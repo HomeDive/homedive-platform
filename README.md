@@ -85,7 +85,15 @@ Copy the `whsec_...` printed by `stripe listen` into `services/backend/.env` as 
 ./scripts/test.sh
 ```
 
-Runs in this fixed order:
+This inspects local working-tree changes across the platform and service repos and only runs the relevant checks.
+
+To run the full frontend and backend suite:
+
+```sh
+./scripts/test.sh --all
+```
+
+The full suite runs in this fixed order:
 - frontend unit
 - frontend integration
 - frontend e2e
@@ -94,6 +102,10 @@ Runs in this fixed order:
 - backend integration
 - backend e2e
 - backend coverage
+- data lint
+- data format
+
+`./scripts/test.sh --changed` remains available as an explicit alias for the default changed-only mode. The shared pre-commit hook also uses the changed-only path, but stays staged-only and falls back to the full suite when shared test infrastructure or service-level test configuration changes. Data repo Python changes now trigger conditional Ruff lint and format checks as well.
 
 ## Production Images
 
