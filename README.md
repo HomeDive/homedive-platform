@@ -1,14 +1,19 @@
 # HomeDive Platform
 
-This repo orchestrates HomeDive for development and testing.
+HomeDive Platform orchestrates local development, testing, and deployment entry points for the HomeDive stack. The application code lives in the submodules under `services/`; this repo is the source of truth for the supported containerised workflow.
 
-## Services
+## Repos and services
 
-- `backend`
-- `frontend`
-- `tileserver`
-- `ollama`
-- `data` (build-only via `build_data.sh`)
+- `services/backend` - FastAPI backend
+- `services/frontend` - Next.js frontend
+- `services/data` - batch data build pipeline
+- Runtime containers started by `./scripts/run.sh`: `backend`, `frontend`, `tileserver`, `ollama`
+
+## Requirements
+
+- Docker with Compose support
+- Git with submodules enabled
+- Local env values from Dashlane
 
 ## Setup
 
@@ -16,42 +21,43 @@ This repo orchestrates HomeDive for development and testing.
 ./scripts/setup.sh
 ```
 
-Initialises submodules, installs hooks, creates env files, and builds Docker images.
+This script:
 
-## Pull Submodule Changes
+- syncs and initialises submodules
+- installs the shared pre-commit hook in this repo and the submodules
+- creates missing env files from each repo's `.env.example`
+- builds the Docker images
 
-```sh
-./scripts/pull.sh
-```
+Populate the generated env files with the required values from Dashlane:
 
-Updates submodules to the latest `main` without touching any submodule that has local changes or untracked files.
-
-## Environment Variable Files
-
-Fill in the required environment varibles from the Dashlane notes, in these files:
 - `services/backend/.env`
 - `services/frontend/.env.local`
 - `services/data/.env`
 
-## Build Data
+## Local development
+
+Build the data artefacts before starting the full stack:
 
 ```sh
 ./scripts/build_data.sh
 ```
 
-Run this before enabling `tileserver`.
+This writes the generated files into `services/data/build/`, including `constituencies.mbtiles`, which is required when `tileserver` is enabled.
 
-## Run Dev Stack
+Start the development stack with:
 
 ```sh
 ./scripts/run.sh
 ```
 
-`run.sh` uses `docker-compose.dev.yml` for hot reloading in containers:
-- backend: `uvicorn --reload`
-- frontend: `next dev`
+Default local endpoints:
 
-Disable services:
+- frontend: `http://localhost:3000`
+- backend: `http://localhost:8000`
+- tileserver: `http://localhost:8080`
+- ollama: `http://localhost:11434`
+
+Disable services when needed:
 
 ```sh
 ./scripts/run.sh --disable ollama
@@ -59,60 +65,52 @@ Disable services:
 ./scripts/run.sh --disable tileserver,ollama
 ```
 
-## Stripe Sandbox Dev Flow
+If you run the frontend without the backend container, `run.sh` points `API_BASE_URL` at `http://host.docker.internal:8000` unless `FRONTEND_API_BASE_URL` is already set.
 
-Use a Stripe `Sandbox` for local subscription development and keep `Live` for production.
-
-Set these in `services/backend/.env`:
-- `STRIPE_SECRET_KEY=sk_test_...` from the sandbox
-- `STRIPE_PRICE_ID=price_...` from the sandbox
-
-The frontend does not need Stripe secrets. It only needs `API_BASE_URL` in `services/frontend/.env.local`.
-
-Create the webhook destination in the sandbox Workbench with the path `/api/stripe/webhook`, then run:
-
-```sh
-stripe listen --api-key <sandbox-sk_test_key> --load-from-webhooks-api --forward-to localhost:3000
-```
-
-`--load-from-webhooks-api` reuses the event subscriptions and path from the Stripe Workbench webhook, so with HomeDive it forwards to `http://localhost:3000/api/stripe/webhook`.
-
-Copy the `whsec_...` printed by `stripe listen` into `services/backend/.env` as `STRIPE_WEBHOOK_SECRET`, then restart the backend.
-
-## Run Tests In Docker
+## Tests
 
 ```sh
 ./scripts/test.sh
 ```
 
-This inspects local working-tree changes across the platform and service repos and only runs the relevant checks.
+This runs the relevant checks for local changes across the platform and service repos.
 
-To run the full frontend and backend suite:
+Run the full suite with:
 
 ```sh
 ./scripts/test.sh --all
 ```
 
-The full suite runs in this fixed order:
-- frontend unit
-- frontend integration
-- frontend e2e
-- frontend coverage
-- backend unit
-- backend integration
-- backend e2e
-- backend coverage
-- data lint
-- data format
+The shared pre-commit hook uses the changed-only path and must be allowed to finish.
 
-`./scripts/test.sh --changed` remains available as an explicit alias for the default changed-only mode. The shared pre-commit hook also uses the changed-only path, but stays staged-only and falls back to the full suite when shared test infrastructure or service-level test configuration changes. Data repo Python changes now trigger conditional Ruff lint and format checks as well.
+## Updating submodules
 
-## Production Images
+```sh
+./scripts/pull.sh
+```
 
-Service Dockerfiles remain in each submodule and can be used for production image builds/deployments.
+This updates each clean submodule to the latest `main` and skips any submodule with local changes or untracked files.
 
-## AWS Deployment
+## Stripe sandbox
 
-AWS deployment scaffold lives in:
+For local subscription development, use a Stripe Sandbox and set these values in `services/backend/.env`:
+
+- `STRIPE_SECRET_KEY`
+- `STRIPE_PRICE_ID`
+
+The frontend only needs `API_BASE_URL` in `services/frontend/.env.local`.
+
+Create a sandbox webhook destination in Stripe Workbench for `/api/stripe/webhook`, then run:
+
+```sh
+stripe listen --api-key <sandbox-sk_test_key> --load-from-webhooks-api --forward-to localhost:3000
+```
+
+Copy the printed `whsec_...` value into `services/backend/.env` as `STRIPE_WEBHOOK_SECRET`, then restart the backend.
+
+## AWS deployment
+
+AWS deployment lives under:
+
 - `infra/aws/terraform`
 - `infra/aws/README.md`
