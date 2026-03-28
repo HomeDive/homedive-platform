@@ -127,6 +127,12 @@ variable "frontend_google_analytics_id" {
   default     = ""
 }
 
+variable "max_search_length_chars" {
+  description = "Maximum search query length enforced by both frontend and backend"
+  type        = number
+  default     = 1000
+}
+
 variable "backend_llm_provider" {
   description = "Backend LLM provider"
   type        = string

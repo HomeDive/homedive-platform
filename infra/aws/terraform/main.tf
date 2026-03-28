@@ -375,6 +375,7 @@ resource "aws_ecs_task_definition" "frontend" {
         { name = "API_BASE_URL", value = local.frontend_api_base_url },
         { name = "TILESERVER_INTERNAL_BASE_URL", value = local.frontend_tileserver_internal_base_url },
         { name = "ENABLE_MOCK_SEARCH", value = tostring(var.frontend_enable_mock_search) },
+        { name = "MAX_SEARCH_LENGTH_CHARS", value = tostring(var.max_search_length_chars) },
         { name = "NEXT_PUBLIC_GOOGLE_ANALYTICS_ID", value = var.frontend_google_analytics_id }
       ]
       secrets = [
@@ -456,6 +457,7 @@ resource "aws_ecs_task_definition" "backend" {
         { name = "SUPABASE_URL", value = var.supabase_url },
         { name = "DATABASE_DEV_OR_PROD", value = var.backend_database_dev_or_prod },
         { name = "LOG_LEVEL", value = var.backend_log_level },
+        { name = "MAX_SEARCH_LENGTH_CHARS", value = tostring(var.max_search_length_chars) },
         { name = "TIER_B_SEARCH_LIMIT", value = tostring(var.backend_tier_b_search_limit) },
         { name = "TIER_C_SEARCH_LIMIT", value = tostring(var.backend_tier_c_search_limit) },
         { name = "STRIPE_PRICE_ID", value = var.backend_stripe_price_id }
