@@ -457,6 +457,8 @@ resource "aws_ecs_task_definition" "backend" {
         { name = "SUPABASE_URL", value = var.supabase_url },
         { name = "DATABASE_DEV_OR_PROD", value = var.backend_database_dev_or_prod },
         { name = "LOG_LEVEL", value = var.backend_log_level },
+        { name = "SEARCH_CACHE_URL", value = var.backend_search_cache_url },
+        { name = "SEARCH_CACHE_NAMESPACE", value = var.backend_search_cache_namespace },
         { name = "MAX_SEARCH_LENGTH_CHARS", value = tostring(var.max_search_length_chars) },
         { name = "TIER_B_SEARCH_LIMIT", value = tostring(var.backend_tier_b_search_limit) },
         { name = "TIER_C_SEARCH_LIMIT", value = tostring(var.backend_tier_c_search_limit) },

@@ -11,9 +11,11 @@ services:
       DATA_DIRECTORY: /app/data
       OLLAMA_BASE_URL: http://ollama:11434
       FRONTEND_DOMAIN: http://localhost:3000
+      SEARCH_CACHE_URL: redis://redis:6379/0
     volumes:
       - ./services/data/build:/app/data
     depends_on:
+      - redis
       - ollama
     networks:
       - homedive-network
@@ -62,6 +64,13 @@ services:
       - "11434:11434"
     volumes:
       - ollama:/root/.ollama
+    networks:
+      - homedive-network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
     networks:
       - homedive-network
 

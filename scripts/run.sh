@@ -98,6 +98,11 @@ for service in "${ALL_SERVICES[@]}"; do
   fi
 done
 
+RUNTIME_SERVICES=("${DOCKER_SERVICES[@]}")
+if contains_service "backend" "${DOCKER_SERVICES[@]}"; then
+  RUNTIME_SERVICES+=("redis")
+fi
+
 if [[ ${#DOCKER_SERVICES[@]} -eq 0 ]]; then
   echo "No services selected to run."
   exit 1
@@ -121,6 +126,9 @@ trap cleanup SIGINT SIGTERM EXIT
 
 echo "Running HomeDive containerized dev stack..."
 echo "Enabled services: ${DOCKER_SERVICES[*]}"
+if contains_service "backend" "${DOCKER_SERVICES[@]}"; then
+  echo "Supporting services: redis"
+fi
 
 FRONTEND_API_BASE_URL_OVERRIDE=""
 if contains_service "frontend" "${DOCKER_SERVICES[@]}" && ! contains_service "backend" "${DOCKER_SERVICES[@]}"; then
@@ -132,7 +140,7 @@ echo "Press Ctrl+C to stop."
 
 if [[ -n "$FRONTEND_API_BASE_URL_OVERRIDE" ]]; then
   FRONTEND_API_BASE_URL="$FRONTEND_API_BASE_URL_OVERRIDE" \
-    docker compose -f docker-compose.yml -f docker-compose.dev.yml up --no-deps "${DOCKER_SERVICES[@]}"
+    docker compose -f docker-compose.yml -f docker-compose.dev.yml up --no-deps "${RUNTIME_SERVICES[@]}"
 else
-  docker compose -f docker-compose.yml -f docker-compose.dev.yml up --no-deps "${DOCKER_SERVICES[@]}"
+  docker compose -f docker-compose.yml -f docker-compose.dev.yml up --no-deps "${RUNTIME_SERVICES[@]}"
 fi

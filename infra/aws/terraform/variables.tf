@@ -169,6 +169,18 @@ variable "backend_log_level" {
   default     = "INFO"
 }
 
+variable "backend_search_cache_url" {
+  description = "Backend Redis-compatible cache URL"
+  type        = string
+  default     = ""
+}
+
+variable "backend_search_cache_namespace" {
+  description = "Backend search cache namespace/version prefix"
+  type        = string
+  default     = "homedive-search-cache:v1"
+}
+
 variable "backend_tier_b_search_limit" {
   description = "Backend monthly search limit for Tier B users"
   type        = number
