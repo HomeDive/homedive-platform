@@ -15,7 +15,7 @@ Environment overrides for plan/apply/destroy:
   FRONTEND_DOMAIN
   DATA_VERSION
   AWS_REGION
-  AWS_PROFILE (defaults to homedive)
+  AWS_PROFILE
 EOF
 }
 
@@ -29,7 +29,7 @@ shift
 
 require_aws_cli_auth
 
-export AWS_PROFILE="${AWS_PROFILE:-$(aws_profile)}"
+export AWS_PROFILE="${AWS_PROFILE:?AWS_PROFILE must be set}"
 
 cd "$TERRAFORM_DIR"
 

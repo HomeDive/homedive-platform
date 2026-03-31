@@ -6,19 +6,16 @@ source "$SCRIPT_DIR/common.sh"
 
 usage() {
   cat <<'EOF'
-Usage: infra/aws/scripts/publish_image.sh <frontend|backend> [tag]
-
-Defaults:
-  tag = short git SHA of the target service repo HEAD
+Usage: infra/aws/scripts/publish_image.sh <frontend|backend>
 
 Environment:
   AWS_REGION
-  AWS_PROFILE (defaults to homedive)
+  AWS_PROFILE
   IMAGE_TAG
 EOF
 }
 
-if [[ $# -lt 1 || $# -gt 2 ]]; then
+if [[ $# -ne 1 ]]; then
   usage
   exit 1
 fi
@@ -32,7 +29,7 @@ fi
 
 require_aws_cli_auth
 
-tag="${IMAGE_TAG:-${2:-$(service_git_sha "$service")}}"
+tag="${IMAGE_TAG:?IMAGE_TAG must be set}"
 repo_url="$(ecr_repo_url "$service")"
 image_uri="${repo_url}:${tag}"
 context_dir="$(service_dir "$service")"

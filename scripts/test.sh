@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 COMPOSE_FILES=(-f "$ROOT_DIR/docker-compose.yml")
 MODE="changed"
-CHANGED_SCOPE="${TEST_CHANGED_SCOPE:-working-tree}"
+CHANGED_SCOPE="${TEST_CHANGED_SCOPE:?TEST_CHANGED_SCOPE must be set}"
 
 global_full_suite=0
 frontend_full_suite=0
@@ -413,7 +413,7 @@ run_targeted_data_checks() {
 }
 
 run_changed_suite() {
-  local commit_repo_root="${HOOK_REPO_ROOT:-$ROOT_DIR}"
+  local commit_repo_root="${HOOK_REPO_ROOT:?HOOK_REPO_ROOT must be set}"
   local repo_changed_files=()
   local repo_root=""
   local repo_prefix=""

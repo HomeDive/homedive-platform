@@ -6,26 +6,23 @@ source "$SCRIPT_DIR/common.sh"
 
 usage() {
   cat <<'EOF'
-Usage: infra/aws/scripts/publish_data.sh [data_version]
-
-Defaults:
-  data_version = short git SHA of services/data HEAD
+Usage: infra/aws/scripts/publish_data.sh
 
 Environment:
   AWS_REGION
-  AWS_PROFILE (defaults to homedive)
+  AWS_PROFILE
   DATA_VERSION
 EOF
 }
 
-if [[ $# -gt 1 ]]; then
+if [[ $# -ne 0 ]]; then
   usage
   exit 1
 fi
 
 require_aws_cli_auth
 
-data_version="${DATA_VERSION:-${1:-$(service_git_sha data)}}"
+data_version="${DATA_VERSION:?DATA_VERSION must be set}"
 build_dir="$(service_dir data)/build"
 bucket_name="$(data_artifacts_bucket_name)"
 

@@ -65,7 +65,7 @@ Disable services when needed:
 ./scripts/run.sh --disable tileserver,ollama
 ```
 
-If you run the frontend without the backend container, `run.sh` points `API_BASE_URL` at `http://host.docker.internal:8000` unless `FRONTEND_API_BASE_URL` is already set.
+If you run the frontend, set `FRONTEND_API_BASE_URL` explicitly before invoking `./scripts/run.sh`. When the backend container is disabled, it should point at the host-accessible backend URL.
 
 ## Tests
 

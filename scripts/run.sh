@@ -132,7 +132,7 @@ fi
 
 FRONTEND_API_BASE_URL_OVERRIDE=""
 if contains_service "frontend" "${DOCKER_SERVICES[@]}" && ! contains_service "backend" "${DOCKER_SERVICES[@]}"; then
-  FRONTEND_API_BASE_URL_OVERRIDE="${FRONTEND_API_BASE_URL:-http://host.docker.internal:8000}"
+  FRONTEND_API_BASE_URL_OVERRIDE="${FRONTEND_API_BASE_URL:?FRONTEND_API_BASE_URL must be set when backend is disabled}"
   echo "Backend is disabled; frontend API_BASE_URL will use ${FRONTEND_API_BASE_URL_OVERRIDE}"
 fi
 

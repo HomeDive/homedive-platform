@@ -34,11 +34,11 @@ tfvar_string() {
 }
 
 aws_region() {
-  printf '%s\n' "${AWS_REGION:-$(tfvar_string aws_region)}"
+  printf '%s\n' "${AWS_REGION:?AWS_REGION must be set}"
 }
 
 aws_profile() {
-  printf '%s\n' "${AWS_PROFILE:-homedive}"
+  printf '%s\n' "${AWS_PROFILE:?AWS_PROFILE must be set}"
 }
 
 project_name() {
