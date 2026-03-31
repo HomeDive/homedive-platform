@@ -130,17 +130,19 @@ if contains_service "backend" "${DOCKER_SERVICES[@]}"; then
   echo "Supporting services: redis"
 fi
 
-FRONTEND_API_BASE_URL_OVERRIDE=""
-if contains_service "frontend" "${DOCKER_SERVICES[@]}" && ! contains_service "backend" "${DOCKER_SERVICES[@]}"; then
-  FRONTEND_API_BASE_URL_OVERRIDE="${FRONTEND_API_BASE_URL:?FRONTEND_API_BASE_URL must be set when backend is disabled}"
-  echo "Backend is disabled; frontend API_BASE_URL will use ${FRONTEND_API_BASE_URL_OVERRIDE}"
+FRONTEND_API_BASE_URL_VALUE="${FRONTEND_API_BASE_URL:-http://backend:8000}"
+if contains_service "frontend" "${DOCKER_SERVICES[@]}"; then
+  if ! contains_service "backend" "${DOCKER_SERVICES[@]}"; then
+    FRONTEND_API_BASE_URL_VALUE="${FRONTEND_API_BASE_URL:?FRONTEND_API_BASE_URL must be set when backend is disabled}"
+    echo "Backend is disabled; frontend API_BASE_URL will use ${FRONTEND_API_BASE_URL_VALUE}"
+  elif [[ -n "${FRONTEND_API_BASE_URL:-}" ]]; then
+    echo "Frontend API_BASE_URL will use ${FRONTEND_API_BASE_URL_VALUE}"
+  else
+    echo "Frontend API_BASE_URL will use internal backend URL ${FRONTEND_API_BASE_URL_VALUE}"
+  fi
 fi
 
 echo "Press Ctrl+C to stop."
 
-if [[ -n "$FRONTEND_API_BASE_URL_OVERRIDE" ]]; then
-  FRONTEND_API_BASE_URL="$FRONTEND_API_BASE_URL_OVERRIDE" \
-    docker compose -f docker-compose.yml -f docker-compose.dev.yml up --no-deps "${RUNTIME_SERVICES[@]}"
-else
+FRONTEND_API_BASE_URL="$FRONTEND_API_BASE_URL_VALUE" \
   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --no-deps "${RUNTIME_SERVICES[@]}"
-fi
