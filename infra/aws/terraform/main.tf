@@ -460,6 +460,7 @@ resource "aws_ecs_task_definition" "backend" {
         { name = "SEARCH_CACHE_URL", value = var.backend_search_cache_url },
         { name = "SEARCH_CACHE_NAMESPACE", value = var.backend_search_cache_namespace },
         { name = "MAX_SEARCH_LENGTH_CHARS", value = tostring(var.max_search_length_chars) },
+        { name = "TIER_A_SEARCH_LIMIT", value = tostring(var.backend_tier_a_search_limit) },
         { name = "TIER_B_SEARCH_LIMIT", value = tostring(var.backend_tier_b_search_limit) },
         { name = "TIER_C_SEARCH_LIMIT", value = tostring(var.backend_tier_c_search_limit) },
         { name = "STRIPE_PRICE_ID", value = var.backend_stripe_price_id }

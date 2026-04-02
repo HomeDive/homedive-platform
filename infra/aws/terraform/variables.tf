@@ -181,6 +181,12 @@ variable "backend_search_cache_namespace" {
   default     = "homedive-search-cache:v1"
 }
 
+variable "backend_tier_a_search_limit" {
+  description = "Backend lifetime search limit for Tier A anonymous users"
+  type        = number
+  default     = 2
+}
+
 variable "backend_tier_b_search_limit" {
   description = "Backend monthly search limit for Tier B users"
   type        = number
