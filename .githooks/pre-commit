@@ -12,5 +12,5 @@ fi
 if [[ -x "${PLATFORM_ROOT}/scripts/test.sh" ]]; then
   echo "Running changed checks via ${PLATFORM_ROOT}/scripts/test.sh..."
   cd "${PLATFORM_ROOT}"
-  HOOK_REPO_ROOT="${HOOK_REPO_ROOT}" TEST_CHANGED_SCOPE=staged ./scripts/test.sh
+  HOOK_REPO_ROOT="${HOOK_REPO_ROOT}" ./scripts/test.sh
 fi

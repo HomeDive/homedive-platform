@@ -65,7 +65,7 @@ Disable services when needed:
 ./scripts/run.sh --disable tileserver,ollama
 ```
 
-If you run the frontend, set `FRONTEND_API_BASE_URL` explicitly before invoking `./scripts/run.sh`. When the backend container is disabled, it should point at the host-accessible backend URL.
+If you run the frontend with the backend container enabled, the platform uses the internal backend URL automatically. When the backend container is disabled, set `FRONTEND_API_BASE_URL` explicitly before invoking `./scripts/run.sh` so it points at the host-accessible backend URL.
 
 ## Tests
 

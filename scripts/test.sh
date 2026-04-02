@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 COMPOSE_FILES=(-f "$ROOT_DIR/docker-compose.yml")
 MODE="changed"
-CHANGED_SCOPE="${TEST_CHANGED_SCOPE:?TEST_CHANGED_SCOPE must be set}"
+CHANGED_SCOPE=""
 
 global_full_suite=0
 frontend_full_suite=0
@@ -111,6 +111,15 @@ emit_changed_files_for_repo() {
 
     printf '%s\n' "$scoped_path"
   done < <(git -C "$repo_root" ls-files --others --exclude-standard)
+}
+
+resolve_changed_scope() {
+  if [[ -n "${HOOK_REPO_ROOT-}" ]]; then
+    printf 'staged\n'
+    return
+  fi
+
+  printf 'working-tree\n'
 }
 
 run_service_command() {
@@ -413,7 +422,7 @@ run_targeted_data_checks() {
 }
 
 run_changed_suite() {
-  local commit_repo_root="${HOOK_REPO_ROOT:?HOOK_REPO_ROOT must be set}"
+  local commit_repo_root=""
   local repo_changed_files=()
   local repo_root=""
   local repo_prefix=""
@@ -421,6 +430,8 @@ run_changed_suite() {
   local platform_path=""
   local raw_path=""
   local build_targets=()
+
+  CHANGED_SCOPE="$(resolve_changed_scope)"
 
   if [[ "$CHANGED_SCOPE" != "working-tree" && "$CHANGED_SCOPE" != "staged" ]]; then
     printf "Unknown changed-file scope: %s\n" "$CHANGED_SCOPE" >&2
@@ -430,6 +441,7 @@ run_changed_suite() {
   reset_changed_state
 
   if [[ "$CHANGED_SCOPE" == "staged" ]]; then
+    commit_repo_root="${HOOK_REPO_ROOT:?HOOK_REPO_ROOT must be set for staged changed-only checks}"
     repo_roots=("$commit_repo_root")
   else
     repo_roots=("$ROOT_DIR")
@@ -497,7 +509,7 @@ run_changed_suite() {
   fi
 
   if [[ "$global_full_suite" -eq 1 ]]; then
-    printf "Staged changes touch shared test infrastructure, so the full frontend/backend suites will run.\n"
+    printf "Changed files touch shared test infrastructure, so the full frontend/backend suites will run.\n"
     run_shared_infrastructure_suite
     return
   fi
