@@ -121,8 +121,32 @@ variable "frontend_enable_mock_search" {
   default     = false
 }
 
-variable "frontend_google_analytics_id" {
-  description = "GA4 measurement ID exposed to the frontend"
+variable "frontend_enable_telemetry" {
+  description = "Whether the frontend should emit PostHog and Grafana Faro telemetry"
+  type        = bool
+  default     = false
+}
+
+variable "frontend_posthog_token" {
+  description = "PostHog project token exposed to the frontend"
+  type        = string
+  default     = ""
+}
+
+variable "frontend_posthog_host" {
+  description = "PostHog host exposed to the frontend"
+  type        = string
+  default     = ""
+}
+
+variable "frontend_grafana_faro_url" {
+  description = "Grafana Faro collector URL exposed to the frontend"
+  type        = string
+  default     = ""
+}
+
+variable "frontend_grafana_faro_app_name" {
+  description = "Grafana Faro application name exposed to the frontend"
   type        = string
   default     = ""
 }
@@ -167,6 +191,24 @@ variable "backend_log_level" {
   description = "Backend log level"
   type        = string
   default     = "INFO"
+}
+
+variable "backend_enable_telemetry" {
+  description = "Whether the backend should emit OpenTelemetry data"
+  type        = bool
+  default     = false
+}
+
+variable "backend_otel_service_name" {
+  description = "Backend OpenTelemetry service name"
+  type        = string
+  default     = ""
+}
+
+variable "backend_otel_exporter_otlp_endpoint" {
+  description = "Backend OpenTelemetry OTLP endpoint"
+  type        = string
+  default     = ""
 }
 
 variable "backend_search_cache_url" {

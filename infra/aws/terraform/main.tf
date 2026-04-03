@@ -35,6 +35,11 @@ data "aws_secretsmanager_secret" "backend_stripe_webhook_secret" {
   name = "/${var.project_name}/${var.environment}/backend/stripe_webhook_secret"
 }
 
+data "aws_secretsmanager_secret" "backend_otel_exporter_otlp_headers" {
+  count = var.backend_otel_exporter_otlp_endpoint != "" ? 1 : 0
+  name  = "/${var.project_name}/${var.environment}/backend/otel_exporter_otlp_headers"
+}
+
 data "aws_iam_policy_document" "ecs_task_assume_role" {
   statement {
     effect = "Allow"
@@ -60,14 +65,19 @@ locals {
   frontend_tiles_proxy_url              = "${local.frontend_public_url}/api/tiles"
   frontend_ecr_repo_url                 = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/${var.project_name}-frontend"
   backend_ecr_repo_url                  = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/${var.project_name}-backend"
-  execution_secret_arns = [
-    data.aws_secretsmanager_secret.frontend_supabase_publishable_key.arn,
-    data.aws_secretsmanager_secret.frontend_mapbox_token.arn,
-    data.aws_secretsmanager_secret.backend_gemini_api_key.arn,
-    data.aws_secretsmanager_secret.backend_supabase_key.arn,
-    data.aws_secretsmanager_secret.backend_stripe_secret_key.arn,
-    data.aws_secretsmanager_secret.backend_stripe_webhook_secret.arn,
-  ]
+  execution_secret_arns = concat(
+    [
+      data.aws_secretsmanager_secret.frontend_supabase_publishable_key.arn,
+      data.aws_secretsmanager_secret.frontend_mapbox_token.arn,
+      data.aws_secretsmanager_secret.backend_gemini_api_key.arn,
+      data.aws_secretsmanager_secret.backend_supabase_key.arn,
+      data.aws_secretsmanager_secret.backend_stripe_secret_key.arn,
+      data.aws_secretsmanager_secret.backend_stripe_webhook_secret.arn,
+    ],
+    var.backend_otel_exporter_otlp_endpoint != "" ? [
+      data.aws_secretsmanager_secret.backend_otel_exporter_otlp_headers[0].arn,
+    ] : [],
+  )
 
   common_tags = {
     Project     = var.project_name
@@ -375,8 +385,12 @@ resource "aws_ecs_task_definition" "frontend" {
         { name = "API_BASE_URL", value = local.frontend_api_base_url },
         { name = "TILESERVER_INTERNAL_BASE_URL", value = local.frontend_tileserver_internal_base_url },
         { name = "ENABLE_MOCK_SEARCH", value = tostring(var.frontend_enable_mock_search) },
+        { name = "NEXT_PUBLIC_ENABLE_TELEMETRY", value = tostring(var.frontend_enable_telemetry) },
         { name = "MAX_SEARCH_LENGTH_CHARS", value = tostring(var.max_search_length_chars) },
-        { name = "NEXT_PUBLIC_GOOGLE_ANALYTICS_ID", value = var.frontend_google_analytics_id }
+        { name = "NEXT_PUBLIC_POSTHOG_TOKEN", value = var.frontend_posthog_token },
+        { name = "NEXT_PUBLIC_POSTHOG_HOST", value = var.frontend_posthog_host },
+        { name = "NEXT_PUBLIC_GRAFANA_FARO_URL", value = var.frontend_grafana_faro_url },
+        { name = "NEXT_PUBLIC_GRAFANA_FARO_APP_NAME", value = var.frontend_grafana_faro_app_name }
       ]
       secrets = [
         { name = "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", valueFrom = data.aws_secretsmanager_secret.frontend_supabase_publishable_key.arn },
@@ -457,6 +471,10 @@ resource "aws_ecs_task_definition" "backend" {
         { name = "SUPABASE_URL", value = var.supabase_url },
         { name = "DATABASE_DEV_OR_PROD", value = var.backend_database_dev_or_prod },
         { name = "LOG_LEVEL", value = var.backend_log_level },
+        { name = "ENABLE_TELEMETRY", value = tostring(var.backend_enable_telemetry) },
+        { name = "OTEL_SERVICE_NAME", value = var.backend_otel_service_name },
+        { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = var.backend_otel_exporter_otlp_endpoint },
+        { name = "OTEL_RESOURCE_ATTRIBUTES", value = "deployment.environment=${var.environment},service.namespace=${var.project_name}" },
         { name = "SEARCH_CACHE_URL", value = var.backend_search_cache_url },
         { name = "SEARCH_CACHE_NAMESPACE", value = var.backend_search_cache_namespace },
         { name = "MAX_SEARCH_LENGTH_CHARS", value = tostring(var.max_search_length_chars) },
@@ -465,12 +483,17 @@ resource "aws_ecs_task_definition" "backend" {
         { name = "TIER_C_SEARCH_LIMIT", value = tostring(var.backend_tier_c_search_limit) },
         { name = "STRIPE_PRICE_ID", value = var.backend_stripe_price_id }
       ]
-      secrets = [
-        { name = "GEMINI_API_KEY", valueFrom = data.aws_secretsmanager_secret.backend_gemini_api_key.arn },
-        { name = "SUPABASE_KEY", valueFrom = data.aws_secretsmanager_secret.backend_supabase_key.arn },
-        { name = "STRIPE_SECRET_KEY", valueFrom = data.aws_secretsmanager_secret.backend_stripe_secret_key.arn },
-        { name = "STRIPE_WEBHOOK_SECRET", valueFrom = data.aws_secretsmanager_secret.backend_stripe_webhook_secret.arn }
-      ]
+      secrets = concat(
+        [
+          { name = "GEMINI_API_KEY", valueFrom = data.aws_secretsmanager_secret.backend_gemini_api_key.arn },
+          { name = "SUPABASE_KEY", valueFrom = data.aws_secretsmanager_secret.backend_supabase_key.arn },
+          { name = "STRIPE_SECRET_KEY", valueFrom = data.aws_secretsmanager_secret.backend_stripe_secret_key.arn },
+          { name = "STRIPE_WEBHOOK_SECRET", valueFrom = data.aws_secretsmanager_secret.backend_stripe_webhook_secret.arn }
+        ],
+        var.backend_otel_exporter_otlp_endpoint != "" ? [
+          { name = "OTEL_EXPORTER_OTLP_HEADERS", valueFrom = data.aws_secretsmanager_secret.backend_otel_exporter_otlp_headers[0].arn }
+        ] : []
+      )
       dependsOn = [
         {
           containerName = "data-sync"

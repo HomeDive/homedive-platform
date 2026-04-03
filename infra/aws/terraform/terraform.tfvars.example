@@ -22,7 +22,11 @@ backend_image  = "123456789012.dkr.ecr.us-east-1.amazonaws.com/homedive-backend:
 frontend_api_base_url                 = ""
 frontend_tileserver_internal_base_url = ""
 frontend_enable_mock_search           = false
-frontend_google_analytics_id          = "G-V027F158VZ"
+frontend_enable_telemetry            = true
+frontend_posthog_token                = "phc_wyYAZTjsQgZkdiLzvoRQaTKRoZnCgrTHFXACwQgkTZkr"
+frontend_posthog_host                 = "https://us.i.posthog.com"
+frontend_grafana_faro_url             = "https://faro-collector-prod-gb-south-1.grafana.net/collect/3b13885dde6c1170da372f7cf8a02b89"
+frontend_grafana_faro_app_name        = "homedive-frontend"
 
 # Backend runtime
 backend_llm_provider          = "gemini"
@@ -31,6 +35,9 @@ backend_ollama_model          = ""
 backend_gemini_model          = "gemini-2.0-flash"
 backend_database_dev_or_prod  = "PROD"
 backend_log_level             = "INFO"
+backend_enable_telemetry      = true
+backend_otel_service_name     = "homedive-backend"
+backend_otel_exporter_otlp_endpoint = "https://otlp-gateway-prod-gb-south-1.grafana.net/otlp"
 backend_search_cache_url      = "" # Required: set to a redis:// or rediss:// endpoint for backend startup
 backend_search_cache_namespace = "homedive-search-cache:v1"
 backend_tier_a_search_limit   = 2
@@ -48,3 +55,4 @@ tileserver_image = "maptiler/tileserver-gl:latest"
 # /<project_name>/<environment>/backend/supabase_key
 # /<project_name>/<environment>/backend/stripe_secret_key
 # /<project_name>/<environment>/backend/stripe_webhook_secret
+# /<project_name>/<environment>/backend/otel_exporter_otlp_headers

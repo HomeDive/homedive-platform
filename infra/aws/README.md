@@ -16,7 +16,8 @@ For runtime troubleshooting, see [`LOGS.md`](/Users/jack/Repos/HomeDive/homedive
 Start from `infra/aws/terraform/terraform.tfvars.example`.
 
 All runtime values are listed explicitly there. Leave `frontend_api_base_url` and `frontend_tileserver_internal_base_url` blank unless you need to override the default private ECS service-discovery URLs.
-Set `frontend_google_analytics_id` to your GA4 measurement ID to enable Google Analytics in production, or leave it blank to disable analytics.
+Set `frontend_enable_telemetry=true` together with `frontend_posthog_token`, `frontend_posthog_host`, `frontend_grafana_faro_url`, and `frontend_grafana_faro_app_name` to enable frontend product analytics and Grafana Faro.
+Set `backend_enable_telemetry=true` together with `backend_otel_service_name` and `backend_otel_exporter_otlp_endpoint` to enable backend OpenTelemetry export. When OTLP export is enabled, Terraform reads `OTEL_EXPORTER_OTLP_HEADERS` from the fixed Secrets Manager secret `/${project_name}/${environment}/backend/otel_exporter_otlp_headers`.
 
 The ACM certificate must be in `us-east-1`. Point `homedive.co` at the ALB from your existing DNS provider after `apply`.
 
@@ -39,6 +40,7 @@ Create these in AWS Secrets Manager before `apply`:
 - `/${project_name}/${environment}/backend/supabase_key`
 - `/${project_name}/${environment}/backend/stripe_secret_key`
 - `/${project_name}/${environment}/backend/stripe_webhook_secret`
+- `/${project_name}/${environment}/backend/otel_exporter_otlp_headers`
 
 Set `backend_stripe_price_id` in `terraform.tfvars` to the recurring Stripe Price ID for HomeDive+.
 
