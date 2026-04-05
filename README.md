@@ -7,7 +7,8 @@ HomeDive Platform orchestrates local development, testing, and deployment entry 
 - `services/backend` - FastAPI backend
 - `services/frontend` - Next.js frontend
 - `services/data` - batch data build pipeline
-- Runtime containers started by `./scripts/run.sh`: `backend`, `frontend`, `tileserver`, `ollama`
+- Runtime containers started by `./scripts/run.sh`: `backend`, `frontend`, `tileserver`
+- Supporting container started automatically when needed: `redis`
 
 ## Requirements
 
@@ -55,14 +56,12 @@ Default local endpoints:
 - frontend: `http://localhost:3000`
 - backend: `http://localhost:8000`
 - tileserver: `http://localhost:8080`
-- ollama: `http://localhost:11434`
+- redis: `localhost:6379`
 
 Disable services when needed:
 
 ```sh
-./scripts/run.sh --disable ollama
 ./scripts/run.sh --disable tileserver
-./scripts/run.sh --disable tileserver,ollama
 ```
 
 If you run the frontend with the backend container enabled, the platform uses the internal backend URL automatically. When the backend container is disabled, set `FRONTEND_API_BASE_URL` explicitly before invoking `./scripts/run.sh` so it points at the host-accessible backend URL.

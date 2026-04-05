@@ -63,6 +63,7 @@ locals {
   frontend_api_base_url                 = var.frontend_api_base_url != "" ? var.frontend_api_base_url : "http://${aws_service_discovery_service.backend.name}.${aws_service_discovery_private_dns_namespace.internal.name}:8000"
   frontend_tileserver_internal_base_url = var.frontend_tileserver_internal_base_url != "" ? var.frontend_tileserver_internal_base_url : "http://${aws_service_discovery_service.tileserver.name}.${aws_service_discovery_private_dns_namespace.internal.name}:8080"
   frontend_tiles_proxy_url              = "${local.frontend_public_url}/api/tiles"
+  backend_search_cache_url              = var.backend_search_cache_url != "" ? var.backend_search_cache_url : "redis://${aws_service_discovery_service.redis.name}.${aws_service_discovery_private_dns_namespace.internal.name}:6379/0"
   frontend_ecr_repo_url                 = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/${var.project_name}-frontend"
   backend_ecr_repo_url                  = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/${var.project_name}-backend"
   execution_secret_arns = concat(
@@ -105,6 +106,12 @@ resource "aws_cloudwatch_log_group" "backend" {
 
 resource "aws_cloudwatch_log_group" "tileserver" {
   name              = "/ecs/${local.name_prefix}/tileserver"
+  retention_in_days = 14
+  tags              = local.common_tags
+}
+
+resource "aws_cloudwatch_log_group" "redis" {
+  name              = "/ecs/${local.name_prefix}/redis"
   retention_in_days = 14
   tags              = local.common_tags
 }
@@ -225,6 +232,27 @@ resource "aws_service_discovery_service" "tileserver" {
   tags = local.common_tags
 }
 
+resource "aws_service_discovery_service" "redis" {
+  name = "redis"
+
+  dns_config {
+    namespace_id = aws_service_discovery_private_dns_namespace.internal.id
+
+    dns_records {
+      ttl  = 10
+      type = "A"
+    }
+
+    routing_policy = "MULTIVALUE"
+  }
+
+  health_check_custom_config {
+    failure_threshold = 1
+  }
+
+  tags = local.common_tags
+}
+
 resource "aws_security_group" "alb" {
   name        = "${local.name_prefix}-alb-sg"
   description = "ALB security group"
@@ -276,6 +304,13 @@ resource "aws_security_group" "ecs" {
   ingress {
     from_port = 8080
     to_port   = 8080
+    protocol  = "tcp"
+    self      = true
+  }
+
+  ingress {
+    from_port = 6379
+    to_port   = 6379
     protocol  = "tcp"
     self      = true
   }
@@ -461,9 +496,6 @@ resource "aws_ecs_task_definition" "backend" {
         }
       ]
       environment = [
-        { name = "LLM_PROVIDER", value = var.backend_llm_provider },
-        { name = "OLLAMA_BASE_URL", value = var.backend_ollama_base_url },
-        { name = "OLLAMA_MODEL", value = var.backend_ollama_model },
         { name = "GEMINI_MODEL", value = var.backend_gemini_model },
         { name = "DATA_DIRECTORY", value = var.data_directory },
         { name = "DATA_VERSION", value = var.data_version },
@@ -475,7 +507,7 @@ resource "aws_ecs_task_definition" "backend" {
         { name = "OTEL_SERVICE_NAME", value = var.backend_otel_service_name },
         { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = var.backend_otel_exporter_otlp_endpoint },
         { name = "OTEL_RESOURCE_ATTRIBUTES", value = "deployment.environment=${var.environment},service.namespace=${var.project_name}" },
-        { name = "SEARCH_CACHE_URL", value = var.backend_search_cache_url },
+        { name = "SEARCH_CACHE_URL", value = local.backend_search_cache_url },
         { name = "SEARCH_CACHE_NAMESPACE", value = var.backend_search_cache_namespace },
         { name = "MAX_SEARCH_LENGTH_CHARS", value = tostring(var.max_search_length_chars) },
         { name = "TIER_A_SEARCH_LIMIT", value = tostring(var.backend_tier_a_search_limit) },
@@ -602,6 +634,40 @@ resource "aws_ecs_task_definition" "tileserver" {
   tags = local.common_tags
 }
 
+resource "aws_ecs_task_definition" "redis" {
+  family                   = "${local.name_prefix}-redis"
+  network_mode             = "awsvpc"
+  requires_compatibilities = ["FARGATE"]
+  cpu                      = tostring(var.redis_cpu)
+  memory                   = tostring(var.redis_memory)
+  execution_role_arn       = aws_iam_role.execution.arn
+  task_role_arn            = aws_iam_role.task.arn
+
+  container_definitions = jsonencode([
+    {
+      name      = "redis"
+      image     = var.redis_image
+      essential = true
+      portMappings = [
+        {
+          containerPort = 6379
+          protocol      = "tcp"
+        }
+      ]
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.redis.name
+          awslogs-region        = var.aws_region
+          awslogs-stream-prefix = "ecs"
+        }
+      }
+    }
+  ])
+
+  tags = local.common_tags
+}
+
 resource "aws_ecs_service" "frontend" {
   name            = "${local.name_prefix}-frontend"
   cluster         = aws_ecs_cluster.this.id
@@ -664,6 +730,26 @@ resource "aws_ecs_service" "tileserver" {
 
   service_registries {
     registry_arn = aws_service_discovery_service.tileserver.arn
+  }
+
+  tags = local.common_tags
+}
+
+resource "aws_ecs_service" "redis" {
+  name            = "${local.name_prefix}-redis"
+  cluster         = aws_ecs_cluster.this.id
+  task_definition = aws_ecs_task_definition.redis.arn
+  desired_count   = var.redis_desired_count
+  launch_type     = "FARGATE"
+
+  network_configuration {
+    subnets          = data.aws_subnets.default.ids
+    security_groups  = [aws_security_group.ecs.id]
+    assign_public_ip = true
+  }
+
+  service_registries {
+    registry_arn = aws_service_discovery_service.redis.arn
   }
 
   tags = local.common_tags

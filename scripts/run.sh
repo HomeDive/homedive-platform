@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-ALL_SERVICES=("backend" "frontend" "tileserver" "ollama")
+ALL_SERVICES=("backend" "frontend" "tileserver")
 DISABLED_SERVICES=()
 
 usage() {
@@ -11,17 +11,16 @@ Usage: ./scripts/run.sh [--disable SERVICE[,SERVICE...]]...
 Runs HomeDive in containerized dev mode:
 - backend hot reload in container
 - frontend hot reload in container
-- tileserver and ollama in containers
+- tileserver in a container
+- redis support service started automatically when needed
 
 Disable one or more services with:
-  --disable ollama
-  --disable tileserver,ollama
+  --disable tileserver
 
 All services:
   backend
   frontend
   tileserver
-  ollama
 EOF
 }
 
@@ -111,7 +110,6 @@ map_service_name() {
     backend|homedive-backend) echo "backend" ;;
     frontend|homedive-frontend) echo "frontend" ;;
     tileserver) echo "tileserver" ;;
-    ollama) echo "ollama" ;;
     *) echo "" ;;
   esac
 }

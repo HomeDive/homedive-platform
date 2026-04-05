@@ -14,6 +14,10 @@ output "tileserver_url" {
   value = local.frontend_tileserver_internal_base_url
 }
 
+output "redis_url" {
+  value = local.backend_search_cache_url
+}
+
 output "tiles_proxy_url" {
   value = local.frontend_tiles_proxy_url
 }

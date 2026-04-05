@@ -29,6 +29,12 @@ variable "tileserver_image" {
   default     = "maptiler/tileserver-gl:latest"
 }
 
+variable "redis_image" {
+  description = "Container image URI for redis"
+  type        = string
+  default     = "redis:7-alpine"
+}
+
 variable "frontend_desired_count" {
   type    = number
   default = 1
@@ -40,6 +46,11 @@ variable "backend_desired_count" {
 }
 
 variable "tileserver_desired_count" {
+  type    = number
+  default = 1
+}
+
+variable "redis_desired_count" {
   type    = number
   default = 1
 }
@@ -69,7 +80,17 @@ variable "tileserver_cpu" {
   default = 256
 }
 
+variable "redis_cpu" {
+  type    = number
+  default = 256
+}
+
 variable "tileserver_memory" {
+  type    = number
+  default = 512
+}
+
+variable "redis_memory" {
   type    = number
   default = 512
 }
@@ -157,24 +178,6 @@ variable "max_search_length_chars" {
   default     = 1000
 }
 
-variable "backend_llm_provider" {
-  description = "Backend LLM provider"
-  type        = string
-  default     = "gemini"
-}
-
-variable "backend_ollama_base_url" {
-  description = "Backend Ollama base URL when using the ollama provider"
-  type        = string
-  default     = ""
-}
-
-variable "backend_ollama_model" {
-  description = "Backend Ollama model when using the ollama provider"
-  type        = string
-  default     = ""
-}
-
 variable "backend_gemini_model" {
   description = "Backend Gemini model"
   type        = string
@@ -212,7 +215,7 @@ variable "backend_otel_exporter_otlp_endpoint" {
 }
 
 variable "backend_search_cache_url" {
-  description = "Backend Redis-compatible cache URL"
+  description = "Backend Redis-compatible cache URL. Leave blank to use the in-cluster redis service"
   type        = string
   default     = ""
 }

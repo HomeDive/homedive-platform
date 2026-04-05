@@ -7,7 +7,7 @@ For runtime troubleshooting, see [`LOGS.md`](/Users/jack/Repos/HomeDive/homedive
 ## Shape
 
 - `frontend` is public behind one ALB
-- `backend` and `tileserver` are private ECS services reached over ECS service discovery
+- `backend`, `tileserver`, and `redis` are private ECS services reached over ECS service discovery
 - TLS terminates at the ALB with your ACM certificate
 - ECR repositories and the data bucket are bootstrap resources handled by the publish scripts, not by the main Terraform stack
 
@@ -16,6 +16,7 @@ For runtime troubleshooting, see [`LOGS.md`](/Users/jack/Repos/HomeDive/homedive
 Start from `infra/aws/terraform/terraform.tfvars.example`.
 
 All runtime values are listed explicitly there. Leave `frontend_api_base_url` and `frontend_tileserver_internal_base_url` blank unless you need to override the default private ECS service-discovery URLs.
+Set `backend_search_cache_url` to the private Redis service URL for the active stack, for example `redis://redis.homedive-prod.internal:6379/0` for the default `homedive` / `prod` deployment.
 Set `frontend_enable_telemetry=true` together with `frontend_posthog_token`, `frontend_posthog_host`, `frontend_grafana_faro_url`, and `frontend_grafana_faro_app_name` to enable frontend product analytics and Grafana Faro.
 Set `backend_enable_telemetry=true` together with `backend_otel_service_name` and `backend_otel_exporter_otlp_endpoint` to enable backend OpenTelemetry export. When OTLP export is enabled, Terraform reads `OTEL_EXPORTER_OTLP_HEADERS` from the fixed Secrets Manager secret `/${project_name}/${environment}/backend/otel_exporter_otlp_headers`.
 
@@ -80,12 +81,14 @@ cd infra/aws/terraform
 terraform output frontend_url
 terraform output backend_url
 terraform output tileserver_url
+terraform output redis_url
 terraform output tiles_proxy_url
 ```
 
 - `frontend_url` is public
 - `backend_url` is private
 - `tileserver_url` is private
+- `redis_url` is private
 - `tiles_proxy_url` is the public same-origin tile path used by the frontend
 
 ## Destroy

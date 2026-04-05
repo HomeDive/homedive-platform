@@ -29,16 +29,13 @@ frontend_grafana_faro_url             = "https://faro-collector-prod-gb-south-1.
 frontend_grafana_faro_app_name        = "homedive-frontend"
 
 # Backend runtime
-backend_llm_provider          = "gemini"
-backend_ollama_base_url       = ""
-backend_ollama_model          = ""
 backend_gemini_model          = "gemini-2.0-flash"
 backend_database_dev_or_prod  = "PROD"
 backend_log_level             = "INFO"
 backend_enable_telemetry      = true
 backend_otel_service_name     = "homedive-backend"
 backend_otel_exporter_otlp_endpoint = "https://otlp-gateway-prod-gb-south-1.grafana.net/otlp"
-backend_search_cache_url      = "" # Required: set to a redis:// or rediss:// endpoint for backend startup
+backend_search_cache_url      = "redis://redis.homedive-prod.internal:6379/0"
 backend_search_cache_namespace = "homedive-search-cache:v1"
 backend_tier_a_search_limit   = 2
 backend_tier_b_search_limit   = 5
@@ -47,6 +44,9 @@ backend_stripe_price_id       = "price_1TAdNIIGVQDwg6xsqfnb3yJg"
 
 # Tileserver runtime
 tileserver_image = "maptiler/tileserver-gl:latest"
+
+# Redis runtime
+redis_image = "redis:7-alpine"
 
 # Runtime secrets are looked up by Terraform using fixed names:
 # /<project_name>/<environment>/frontend/next_public_supabase_publishable_key

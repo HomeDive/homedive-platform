@@ -30,9 +30,7 @@ This repository orchestrates local development for the HomeDive stack.
    - `./scripts/run.sh`
 
 Disable services when needed:
-- `./scripts/run.sh --disable ollama`
 - `./scripts/run.sh --disable tileserver`
-- `./scripts/run.sh --disable tileserver,ollama`
 
 ## Environment Files
 
@@ -61,10 +59,10 @@ Commits trigger a pre-commit hook that runs the test suite. The hook must be all
 - Keep orchestration logic in platform scripts.
 - Do not reintroduce host-run service modes here; dev mode is containerized.
 - If changing the data artifact contract, update both `services/data` and `services/backend` in the same change.
-- Keep service names as `frontend`, `backend`, `tileserver`, `ollama` in platform scripts.
+- Keep service names as `frontend`, `backend`, `tileserver`, and `redis` in platform scripts.
 
 ## AWS Deployment
 
 - Terraform applies from `infra/aws/terraform`.
-- `frontend`, `backend`, and `tileserver` are always-on ECS services.
+- `frontend`, `backend`, `tileserver`, and `redis` are always-on ECS services.
 - `data` is build/release style (artifact producer), not an always-on service.
