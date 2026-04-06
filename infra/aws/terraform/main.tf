@@ -11,14 +11,6 @@ data "aws_subnets" "default" {
 
 data "aws_caller_identity" "current" {}
 
-data "aws_secretsmanager_secret" "frontend_supabase_publishable_key" {
-  name = "/${var.project_name}/${var.environment}/frontend/next_public_supabase_publishable_key"
-}
-
-data "aws_secretsmanager_secret" "frontend_mapbox_token" {
-  name = "/${var.project_name}/${var.environment}/frontend/next_public_mapbox_token"
-}
-
 data "aws_secretsmanager_secret" "backend_gemini_api_key" {
   name = "/${var.project_name}/${var.environment}/backend/gemini_api_key"
 }
@@ -68,8 +60,6 @@ locals {
   backend_ecr_repo_url                  = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/${var.project_name}-backend"
   execution_secret_arns = concat(
     [
-      data.aws_secretsmanager_secret.frontend_supabase_publishable_key.arn,
-      data.aws_secretsmanager_secret.frontend_mapbox_token.arn,
       data.aws_secretsmanager_secret.backend_gemini_api_key.arn,
       data.aws_secretsmanager_secret.backend_supabase_key.arn,
       data.aws_secretsmanager_secret.backend_stripe_secret_key.arn,
@@ -415,22 +405,12 @@ resource "aws_ecs_task_definition" "frontend" {
           protocol      = "tcp"
         }
       ]
+      # NEXT_PUBLIC_* and MAX_SEARCH_LENGTH_CHARS are baked into the JS bundle
+      # at build time via .env.production. Only server-side vars are set here.
       environment = [
-        { name = "NEXT_PUBLIC_SUPABASE_URL", value = var.supabase_url },
         { name = "API_BASE_URL", value = local.frontend_api_base_url },
         { name = "TILESERVER_INTERNAL_BASE_URL", value = local.frontend_tileserver_internal_base_url },
-        { name = "ENABLE_MOCK_SEARCH", value = tostring(var.frontend_enable_mock_search) },
-        { name = "NEXT_PUBLIC_ENABLE_TELEMETRY", value = tostring(var.frontend_enable_telemetry) },
-        { name = "MAX_SEARCH_LENGTH_CHARS", value = tostring(var.max_search_length_chars) },
-        { name = "NEXT_PUBLIC_POSTHOG_TOKEN", value = var.frontend_posthog_token },
-        { name = "NEXT_PUBLIC_POSTHOG_HOST", value = var.frontend_posthog_host },
-        { name = "NEXT_PUBLIC_GRAFANA_FARO_URL", value = var.frontend_grafana_faro_url },
-        { name = "NEXT_PUBLIC_GRAFANA_FARO_APP_NAME", value = var.frontend_grafana_faro_app_name },
-        { name = "NEXT_PUBLIC_SITE_URL", value = local.frontend_public_url }
-      ]
-      secrets = [
-        { name = "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", valueFrom = data.aws_secretsmanager_secret.frontend_supabase_publishable_key.arn },
-        { name = "NEXT_PUBLIC_MAPBOX_TOKEN", valueFrom = data.aws_secretsmanager_secret.frontend_mapbox_token.arn }
+        { name = "ENABLE_MOCK_SEARCH", value = tostring(var.frontend_enable_mock_search) }
       ]
       logConfiguration = {
         logDriver = "awslogs"

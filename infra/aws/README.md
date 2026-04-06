@@ -17,8 +17,6 @@ export AWS_PROFILE=...       # your AWS CLI profile
 
 Create the following secrets before running Terraform. Replace `homedive` and `prod` if you changed `project_name` or `environment`.
 
-- `/homedive/prod/frontend/next_public_supabase_publishable_key`
-- `/homedive/prod/frontend/next_public_mapbox_token`
 - `/homedive/prod/backend/gemini_api_key`
 - `/homedive/prod/backend/supabase_key`
 - `/homedive/prod/backend/stripe_secret_key`

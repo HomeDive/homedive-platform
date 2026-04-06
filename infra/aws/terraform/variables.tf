@@ -142,36 +142,6 @@ variable "frontend_enable_mock_search" {
   default     = false
 }
 
-variable "frontend_enable_telemetry" {
-  description = "Whether the frontend should emit PostHog and Grafana Faro telemetry"
-  type        = bool
-  default     = false
-}
-
-variable "frontend_posthog_token" {
-  description = "PostHog project token exposed to the frontend"
-  type        = string
-  default     = ""
-}
-
-variable "frontend_posthog_host" {
-  description = "PostHog host exposed to the frontend"
-  type        = string
-  default     = ""
-}
-
-variable "frontend_grafana_faro_url" {
-  description = "Grafana Faro collector URL exposed to the frontend"
-  type        = string
-  default     = ""
-}
-
-variable "frontend_grafana_faro_app_name" {
-  description = "Grafana Faro application name exposed to the frontend"
-  type        = string
-  default     = ""
-}
-
 variable "max_search_length_chars" {
   description = "Maximum search query length enforced by both frontend and backend"
   type        = number

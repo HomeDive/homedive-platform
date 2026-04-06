@@ -18,15 +18,10 @@ data_version = "1234567" # REPLACE ME
 frontend_image = "123456789012.dkr.ecr.us-east-1.amazonaws.com/homedive-frontend:1234567" # REPLACE ME
 backend_image  = "123456789012.dkr.ecr.us-east-1.amazonaws.com/homedive-backend:1234567" # REPLACE ME
 
-# Frontend runtime
+# Frontend runtime (server-side only; NEXT_PUBLIC_* vars are in .env.production)
 frontend_api_base_url                 = ""
 frontend_tileserver_internal_base_url = ""
 frontend_enable_mock_search           = false
-frontend_enable_telemetry            = true
-frontend_posthog_token                = "phc_wyYAZTjsQgZkdiLzvoRQaTKRoZnCgrTHFXACwQgkTZkr"
-frontend_posthog_host                 = "https://us.i.posthog.com"
-frontend_grafana_faro_url             = "https://faro-collector-prod-gb-south-1.grafana.net/collect/3b13885dde6c1170da372f7cf8a02b89"
-frontend_grafana_faro_app_name        = "homedive-frontend"
 
 # Backend runtime
 backend_gemini_model          = "gemini-2.0-flash"
@@ -49,8 +44,6 @@ tileserver_image = "maptiler/tileserver-gl:latest"
 redis_image = "redis:7-alpine"
 
 # Runtime secrets are looked up by Terraform using fixed names:
-# /<project_name>/<environment>/frontend/next_public_supabase_publishable_key
-# /<project_name>/<environment>/frontend/next_public_mapbox_token
 # /<project_name>/<environment>/backend/gemini_api_key
 # /<project_name>/<environment>/backend/supabase_key
 # /<project_name>/<environment>/backend/stripe_secret_key
