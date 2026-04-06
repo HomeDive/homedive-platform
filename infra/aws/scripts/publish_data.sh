@@ -22,7 +22,7 @@ fi
 
 require_aws_cli_auth
 
-data_version="${DATA_VERSION:-$(git -C "$REPO_ROOT" rev-parse --short HEAD)}"
+data_version="${DATA_VERSION:-$(git -C "$(service_dir data)" rev-parse --short HEAD)}"
 build_dir="$(service_dir data)/build"
 bucket_name="$(data_artifacts_bucket_name)"
 

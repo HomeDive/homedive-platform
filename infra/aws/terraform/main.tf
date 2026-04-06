@@ -425,7 +425,8 @@ resource "aws_ecs_task_definition" "frontend" {
         { name = "NEXT_PUBLIC_POSTHOG_TOKEN", value = var.frontend_posthog_token },
         { name = "NEXT_PUBLIC_POSTHOG_HOST", value = var.frontend_posthog_host },
         { name = "NEXT_PUBLIC_GRAFANA_FARO_URL", value = var.frontend_grafana_faro_url },
-        { name = "NEXT_PUBLIC_GRAFANA_FARO_APP_NAME", value = var.frontend_grafana_faro_app_name }
+        { name = "NEXT_PUBLIC_GRAFANA_FARO_APP_NAME", value = var.frontend_grafana_faro_app_name },
+        { name = "NEXT_PUBLIC_SITE_URL", value = local.frontend_public_url }
       ]
       secrets = [
         { name = "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", valueFrom = data.aws_secretsmanager_secret.frontend_supabase_publishable_key.arn },

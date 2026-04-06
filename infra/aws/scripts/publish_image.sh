@@ -29,7 +29,7 @@ fi
 
 require_aws_cli_auth
 
-tag="${IMAGE_TAG:-$(git -C "$REPO_ROOT" rev-parse --short HEAD)}"
+tag="${IMAGE_TAG:-$(git -C "$(service_dir "$service")" rev-parse --short HEAD)}"
 repo_url="$(ecr_repo_url "$service")"
 image_uri="${repo_url}:${tag}"
 context_dir="$(service_dir "$service")"
