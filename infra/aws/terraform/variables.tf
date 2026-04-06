@@ -67,12 +67,12 @@ variable "frontend_memory" {
 
 variable "backend_cpu" {
   type    = number
-  default = 512
+  default = 256
 }
 
 variable "backend_memory" {
   type    = number
-  default = 1024
+  default = 512
 }
 
 variable "tileserver_cpu" {

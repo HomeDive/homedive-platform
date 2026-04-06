@@ -11,7 +11,7 @@ Usage: infra/aws/scripts/publish_data.sh
 Environment:
   AWS_REGION
   AWS_PROFILE
-  DATA_VERSION
+  DATA_VERSION   (optional — defaults to short git SHA)
 EOF
 }
 
@@ -22,7 +22,7 @@ fi
 
 require_aws_cli_auth
 
-data_version="${DATA_VERSION:?DATA_VERSION must be set}"
+data_version="${DATA_VERSION:-$(git -C "$REPO_ROOT" rev-parse --short HEAD)}"
 build_dir="$(service_dir data)/build"
 bucket_name="$(data_artifacts_bucket_name)"
 
