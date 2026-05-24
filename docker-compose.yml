@@ -10,11 +10,10 @@ services:
     environment:
       DATA_DIRECTORY: /app/data
       FRONTEND_DOMAIN: http://localhost:3000
-      SEARCH_CACHE_URL: redis://redis:6379/0
+      SEARCH_CACHE_TTL_SECONDS: 2592000
+      SEARCH_CACHE_MAX_ENTRIES: 1000
     volumes:
       - ./services/data/build:/app/data
-    depends_on:
-      - redis
     networks:
       - homedive-network
 
@@ -28,7 +27,10 @@ services:
       - ./services/frontend/.env.local
     environment:
       API_BASE_URL: ${FRONTEND_API_BASE_URL:-http://backend:8000}
-      TILESERVER_INTERNAL_BASE_URL: http://tileserver:8080
+      PMTILES_S3_BUCKET: homedive-data-artefacts
+      PMTILES_S3_KEY: tiles/constituencies.pmtiles
+    volumes:
+      - ./services/data/build:/app/data:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:
@@ -42,23 +44,6 @@ services:
       - ./services/data/.env
     volumes:
       - ./services/data/build:/app/build
-    networks:
-      - homedive-network
-
-  tileserver:
-    image: maptiler/tileserver-gl:latest
-    command: ["--file", "/data/build/constituencies.mbtiles"]
-    ports:
-      - "8080:8080"
-    volumes:
-      - ./services/data:/data
-    networks:
-      - homedive-network
-
-  redis:
-    image: redis:7-alpine
-    ports:
-      - "6379:6379"
     networks:
       - homedive-network
 

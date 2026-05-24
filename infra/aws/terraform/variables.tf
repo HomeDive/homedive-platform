@@ -13,6 +13,11 @@ variable "environment" {
   default = "prod"
 }
 
+variable "public_subnet_ids" {
+  description = "Two public subnet IDs used by the ALB and ECS services"
+  type        = list(string)
+}
+
 variable "frontend_image" {
   description = "ECR image URI for frontend"
   type        = string
@@ -23,34 +28,12 @@ variable "backend_image" {
   type        = string
 }
 
-variable "tileserver_image" {
-  description = "Container image URI for tileserver"
-  type        = string
-  default     = "maptiler/tileserver-gl:latest"
-}
-
-variable "redis_image" {
-  description = "Container image URI for redis"
-  type        = string
-  default     = "redis:7-alpine"
-}
-
 variable "frontend_desired_count" {
   type    = number
   default = 1
 }
 
 variable "backend_desired_count" {
-  type    = number
-  default = 1
-}
-
-variable "tileserver_desired_count" {
-  type    = number
-  default = 1
-}
-
-variable "redis_desired_count" {
   type    = number
   default = 1
 }
@@ -71,26 +54,6 @@ variable "backend_cpu" {
 }
 
 variable "backend_memory" {
-  type    = number
-  default = 512
-}
-
-variable "tileserver_cpu" {
-  type    = number
-  default = 256
-}
-
-variable "redis_cpu" {
-  type    = number
-  default = 256
-}
-
-variable "tileserver_memory" {
-  type    = number
-  default = 512
-}
-
-variable "redis_memory" {
   type    = number
   default = 512
 }
@@ -126,12 +89,6 @@ variable "supabase_url" {
 
 variable "frontend_api_base_url" {
   description = "Private backend base URL used by the frontend container"
-  type        = string
-  default     = ""
-}
-
-variable "frontend_tileserver_internal_base_url" {
-  description = "Private tileserver base URL used by the frontend container"
   type        = string
   default     = ""
 }
@@ -184,16 +141,16 @@ variable "backend_otel_exporter_otlp_endpoint" {
   default     = ""
 }
 
-variable "backend_search_cache_url" {
-  description = "Backend Redis-compatible cache URL. Leave blank to use the in-cluster redis service"
-  type        = string
-  default     = ""
+variable "backend_search_cache_ttl_seconds" {
+  description = "Backend in-memory search cache TTL in seconds"
+  type        = number
+  default     = 2592000
 }
 
-variable "backend_search_cache_namespace" {
-  description = "Backend search cache namespace/version prefix"
-  type        = string
-  default     = "homedive-search-cache:v1"
+variable "backend_search_cache_max_entries" {
+  description = "Backend in-memory search cache maximum entry count"
+  type        = number
+  default     = 1000
 }
 
 variable "backend_tier_a_search_limit" {

@@ -24,13 +24,13 @@ This repository orchestrates local development for the HomeDive stack.
 
 1. Setup platform and submodules:
    - `./scripts/setup.sh`
-2. Build data artifacts (required for tileserver):
+2. Build data artifacts (required for the frontend map and backend):
    - `./scripts/build_data.sh`
 3. Run dev stack in containers:
    - `./scripts/run.sh`
 
 Disable services when needed:
-- `./scripts/run.sh --disable tileserver`
+- `./scripts/run.sh --disable backend`
 
 ## Environment Files
 
@@ -59,10 +59,10 @@ Commits trigger a pre-commit hook that runs the test suite. The hook must be all
 - Keep orchestration logic in platform scripts.
 - Do not reintroduce host-run service modes here; dev mode is containerized.
 - If changing the data artifact contract, update both `services/data` and `services/backend` in the same change.
-- Keep service names as `frontend`, `backend`, `tileserver`, and `redis` in platform scripts.
+- Keep service names as `frontend` and `backend` in platform scripts.
 
 ## AWS Deployment
 
 - Terraform applies from `infra/aws/terraform`.
-- `frontend`, `backend`, `tileserver`, and `redis` are always-on ECS services.
+- `frontend` and `backend` are always-on ECS services.
 - `data` is build/release style (artifact producer), not an always-on service.

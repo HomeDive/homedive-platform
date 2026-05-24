@@ -7,8 +7,7 @@ HomeDive Platform orchestrates local development, testing, and deployment entry 
 - `services/backend` - FastAPI backend
 - `services/frontend` - Next.js frontend
 - `services/data` - batch data build pipeline
-- Runtime containers started by `./scripts/run.sh`: `backend`, `frontend`, `tileserver`
-- Supporting container started automatically when needed: `redis`
+- Runtime containers started by `./scripts/run.sh`: `backend`, `frontend`
 
 ## Requirements
 
@@ -43,7 +42,7 @@ Build the data artefacts before starting the full stack:
 ./scripts/build_data.sh
 ```
 
-This writes the generated files into `services/data/build/`, including `constituencies.mbtiles`, which is required when `tileserver` is enabled.
+This writes the generated files into `services/data/build/`, including `constituencies.pmtiles`, which is required by the frontend map route.
 
 Start the development stack with:
 
@@ -55,13 +54,11 @@ Default local endpoints:
 
 - frontend: `http://localhost:3000`
 - backend: `http://localhost:8000`
-- tileserver: `http://localhost:8080`
-- redis: `localhost:6379`
 
 Disable services when needed:
 
 ```sh
-./scripts/run.sh --disable tileserver
+./scripts/run.sh --disable backend
 ```
 
 If you run the frontend with the backend container enabled, the platform uses the internal backend URL automatically. When the backend container is disabled, set `FRONTEND_API_BASE_URL` explicitly before invoking `./scripts/run.sh` so it points at the host-accessible backend URL.

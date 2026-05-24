@@ -34,11 +34,20 @@ DATA_VERSION="$data_version" "$REPO_ROOT/scripts/build_data.sh" >&2
 require_file "$build_dir/manifest.json"
 require_file "$build_dir/feature_meta.json"
 require_file "$build_dir/features_data.parquet"
-require_file "$build_dir/constituencies.mbtiles"
+require_file "$build_dir/constituencies.pmtiles"
 
 s3_prefix="s3://${bucket_name}/releases/${data_version}/"
+pmtiles_uri="s3://${bucket_name}/tiles/constituencies.pmtiles"
 
 echo "Uploading data release to ${s3_prefix}" >&2
-aws_cli s3 sync "$build_dir/" "$s3_prefix" --delete >&2
+aws_cli s3 sync "$build_dir/" "$s3_prefix" \
+  --delete \
+  --exclude "constituencies.mbtiles" \
+  --exclude "constituencies.pmtiles" >&2
+
+echo "Uploading PMTiles to ${pmtiles_uri}" >&2
+aws_cli s3 cp "$build_dir/constituencies.pmtiles" "$pmtiles_uri" \
+  --content-type "application/vnd.pmtiles" \
+  --cache-control "public, max-age=3600" >&2
 
 printf '%s\n' "$data_version"

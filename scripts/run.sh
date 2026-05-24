@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-ALL_SERVICES=("backend" "frontend" "tileserver")
+ALL_SERVICES=("backend" "frontend")
 DISABLED_SERVICES=()
 
 usage() {
@@ -11,16 +11,13 @@ Usage: ./scripts/run.sh [--disable SERVICE[,SERVICE...]]...
 Runs HomeDive in containerized dev mode:
 - backend hot reload in container
 - frontend hot reload in container
-- tileserver in a container
-- redis support service started automatically when needed
 
 Disable one or more services with:
-  --disable tileserver
+  --disable backend
 
 All services:
   backend
   frontend
-  tileserver
 EOF
 }
 
@@ -109,7 +106,6 @@ map_service_name() {
   case "$value" in
     backend|homedive-backend) echo "backend" ;;
     frontend|homedive-frontend) echo "frontend" ;;
-    tileserver) echo "tileserver" ;;
     *) echo "" ;;
   esac
 }
@@ -165,9 +161,9 @@ if [[ ${#DOCKER_SERVICES[@]} -eq 0 ]]; then
   exit 1
 fi
 
-if contains_service "tileserver" "${DOCKER_SERVICES[@]}"; then
-  if [[ ! -f services/data/build/constituencies.mbtiles ]]; then
-    echo "Missing tiles data file: services/data/build/constituencies.mbtiles"
+if contains_service "frontend" "${DOCKER_SERVICES[@]}"; then
+  if [[ ! -f services/data/build/constituencies.pmtiles ]]; then
+    echo "Missing tiles data file: services/data/build/constituencies.pmtiles"
     echo "Run ./scripts/build_data.sh first."
     exit 1
   fi
@@ -207,18 +203,6 @@ if contains_service "frontend" "${DOCKER_SERVICES[@]}"; then
     FRONTEND_API_BASE_URL_VALUE="http://backend:8000"
     echo "Frontend API_BASE_URL will use internal backend URL ${FRONTEND_API_BASE_URL_VALUE}"
   fi
-fi
-
-NEEDS_REDIS=false
-if contains_service "backend" "${DOCKER_SERVICES[@]}"; then
-  NEEDS_REDIS=true
-elif contains_service "frontend" "${DOCKER_SERVICES[@]}" && is_host_backend_url "${FRONTEND_API_BASE_URL_VALUE:-}"; then
-  NEEDS_REDIS=true
-fi
-
-if [[ "$NEEDS_REDIS" == true ]]; then
-  RUNTIME_SERVICES+=("redis")
-  echo "Supporting services: redis"
 fi
 
 echo "Press Ctrl+C to stop."

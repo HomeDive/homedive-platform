@@ -11,7 +11,6 @@ Usage: infra/aws/scripts/terraform.sh <init|validate|plan|apply|destroy> [terraf
 Environment overrides for plan/apply/destroy:
   FRONTEND_IMAGE
   BACKEND_IMAGE
-  TILESERVER_IMAGE
   FRONTEND_DOMAIN
   DATA_VERSION
   AWS_REGION

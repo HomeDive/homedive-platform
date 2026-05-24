@@ -6,7 +6,6 @@ Region: `us-east-1`
 
 - frontend: `/ecs/homedive-prod/frontend`
 - backend: `/ecs/homedive-prod/backend`
-- tileserver: `/ecs/homedive-prod/tileserver`
 
 ## Tail Logs
 
@@ -18,12 +17,6 @@ AWS_PROFILE=homedive aws logs tail /ecs/homedive-prod/frontend \
 
 ```sh
 AWS_PROFILE=homedive aws logs tail /ecs/homedive-prod/backend \
-  --region us-east-1 \
-  --follow
-```
-
-```sh
-AWS_PROFILE=homedive aws logs tail /ecs/homedive-prod/tileserver \
   --region us-east-1 \
   --follow
 ```
@@ -72,7 +65,7 @@ Then match the ECS task ID to the log stream suffix, for example:
 ```sh
 AWS_PROFILE=homedive aws ecs describe-services \
   --cluster homedive-prod-cluster \
-  --services homedive-prod-frontend homedive-prod-backend homedive-prod-tileserver \
+  --services homedive-prod-frontend homedive-prod-backend \
   --region us-east-1 \
   --query 'services[].{name:serviceName,running:runningCount,pending:pendingCount,desired:desiredCount}'
 ```

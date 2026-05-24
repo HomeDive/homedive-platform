@@ -215,7 +215,6 @@ terraform_var_args() {
 
   [[ -n "${FRONTEND_IMAGE:-}" ]] && args+=("-var=frontend_image=${FRONTEND_IMAGE}")
   [[ -n "${BACKEND_IMAGE:-}" ]] && args+=("-var=backend_image=${BACKEND_IMAGE}")
-  [[ -n "${TILESERVER_IMAGE:-}" ]] && args+=("-var=tileserver_image=${TILESERVER_IMAGE}")
   [[ -n "${FRONTEND_DOMAIN:-}" ]] && args+=("-var=frontend_domain=${FRONTEND_DOMAIN}")
   [[ -n "${DATA_VERSION:-}" ]] && args+=("-var=data_version=${DATA_VERSION}")
 

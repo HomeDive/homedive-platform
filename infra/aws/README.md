@@ -8,7 +8,7 @@ For runtime troubleshooting, see [`LOGS.md`](/Users/jack/Repos/HomeDive/homedive
 
 ```sh
 export AWS_REGION=us-east-1
-export AWS_PROFILE=...       # your AWS CLI profile
+export AWS_PROFILE=homedive
 ```
 
 `IMAGE_TAG` and `DATA_VERSION` default to the current short git SHA. Set them explicitly to override.
@@ -82,8 +82,6 @@ Set your apex DNS record for `homedive.co` to that value using your DNS provider
 cd infra/aws/terraform
 terraform output frontend_url      # public
 terraform output backend_url       # private
-terraform output tileserver_url    # private
-terraform output redis_url         # private
 terraform output tiles_proxy_url   # public same-origin tile path
 ```
 

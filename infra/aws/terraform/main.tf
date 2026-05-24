@@ -2,13 +2,6 @@ data "aws_vpc" "default" {
   default = true
 }
 
-data "aws_subnets" "default" {
-  filter {
-    name   = "vpc-id"
-    values = [data.aws_vpc.default.id]
-  }
-}
-
 data "aws_caller_identity" "current" {}
 
 data "aws_secretsmanager_secret" "backend_gemini_api_key" {
@@ -46,18 +39,18 @@ data "aws_iam_policy_document" "ecs_task_assume_role" {
 }
 
 locals {
-  name_prefix                           = "${var.project_name}-${var.environment}"
-  internal_dns_namespace_name           = "${local.name_prefix}.internal"
-  data_artifacts_bucket_name            = "homedive-data-artefacts"
-  data_artifacts_bucket_arn             = "arn:aws:s3:::${local.data_artifacts_bucket_name}"
-  data_release_prefix                   = "releases/${var.data_version}"
-  frontend_public_url                   = var.frontend_domain != "" ? trimsuffix(var.frontend_domain, "/") : "http://${aws_lb.this.dns_name}"
-  frontend_api_base_url                 = var.frontend_api_base_url != "" ? var.frontend_api_base_url : "http://${aws_service_discovery_service.backend.name}.${aws_service_discovery_private_dns_namespace.internal.name}:8000"
-  frontend_tileserver_internal_base_url = var.frontend_tileserver_internal_base_url != "" ? var.frontend_tileserver_internal_base_url : "http://${aws_service_discovery_service.tileserver.name}.${aws_service_discovery_private_dns_namespace.internal.name}:8080"
-  frontend_tiles_proxy_url              = "${local.frontend_public_url}/api/tiles"
-  backend_search_cache_url              = var.backend_search_cache_url != "" ? var.backend_search_cache_url : "redis://${aws_service_discovery_service.redis.name}.${aws_service_discovery_private_dns_namespace.internal.name}:6379/0"
-  frontend_ecr_repo_url                 = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/${var.project_name}-frontend"
-  backend_ecr_repo_url                  = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/${var.project_name}-backend"
+  name_prefix                 = "${var.project_name}-${var.environment}"
+  internal_dns_namespace_name = "${local.name_prefix}.internal"
+  data_artifacts_bucket_name  = "homedive-data-artefacts"
+  data_artifacts_bucket_arn   = "arn:aws:s3:::${local.data_artifacts_bucket_name}"
+  pmtiles_s3_key              = "tiles/constituencies.pmtiles"
+  pmtiles_s3_object_arn       = "${local.data_artifacts_bucket_arn}/${local.pmtiles_s3_key}"
+  data_release_prefix         = "releases/${var.data_version}"
+  frontend_public_url         = var.frontend_domain != "" ? trimsuffix(var.frontend_domain, "/") : "http://${aws_lb.this.dns_name}"
+  frontend_api_base_url       = var.frontend_api_base_url != "" ? var.frontend_api_base_url : "http://${aws_service_discovery_service.backend.name}.${aws_service_discovery_private_dns_namespace.internal.name}:8000"
+  frontend_tiles_proxy_url    = "${local.frontend_public_url}/api/tiles"
+  frontend_ecr_repo_url       = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/${var.project_name}-frontend"
+  backend_ecr_repo_url        = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/${var.project_name}-backend"
   execution_secret_arns = concat(
     [
       data.aws_secretsmanager_secret.backend_gemini_api_key.arn,
@@ -82,6 +75,46 @@ resource "aws_ecs_cluster" "this" {
   tags = local.common_tags
 }
 
+resource "aws_ecr_lifecycle_policy" "frontend" {
+  repository = "${var.project_name}-frontend"
+
+  policy = jsonencode({
+    rules = [
+      {
+        rulePriority = 1
+        description  = "Expire untagged images older than 7 days"
+        selection = {
+          tagStatus   = "untagged"
+          countType   = "sinceImagePushed"
+          countUnit   = "days"
+          countNumber = 7
+        }
+        action = {
+          type = "expire"
+        }
+      },
+      {
+        rulePriority = 2
+        description  = "Keep the last 10 tagged images"
+        selection = {
+          tagStatus   = "any"
+          countType   = "imageCountMoreThan"
+          countNumber = 10
+        }
+        action = {
+          type = "expire"
+        }
+      }
+    ]
+  })
+}
+
+resource "aws_ecr_lifecycle_policy" "backend" {
+  repository = "${var.project_name}-backend"
+
+  policy = aws_ecr_lifecycle_policy.frontend.policy
+}
+
 resource "aws_cloudwatch_log_group" "frontend" {
   name              = "/ecs/${local.name_prefix}/frontend"
   retention_in_days = 14
@@ -90,18 +123,6 @@ resource "aws_cloudwatch_log_group" "frontend" {
 
 resource "aws_cloudwatch_log_group" "backend" {
   name              = "/ecs/${local.name_prefix}/backend"
-  retention_in_days = 14
-  tags              = local.common_tags
-}
-
-resource "aws_cloudwatch_log_group" "tileserver" {
-  name              = "/ecs/${local.name_prefix}/tileserver"
-  retention_in_days = 14
-  tags              = local.common_tags
-}
-
-resource "aws_cloudwatch_log_group" "redis" {
-  name              = "/ecs/${local.name_prefix}/redis"
   retention_in_days = 14
   tags              = local.common_tags
 }
@@ -148,6 +169,12 @@ resource "aws_iam_role" "task" {
   tags               = local.common_tags
 }
 
+resource "aws_iam_role" "frontend_task" {
+  name               = "${local.name_prefix}-frontend-task-role"
+  assume_role_policy = data.aws_iam_policy_document.ecs_task_assume_role.json
+  tags               = local.common_tags
+}
+
 resource "aws_iam_role_policy" "task_s3_read" {
   name = "${local.name_prefix}-task-s3-read"
   role = aws_iam_role.task.id
@@ -174,6 +201,24 @@ resource "aws_iam_role_policy" "task_s3_read" {
   })
 }
 
+resource "aws_iam_role_policy" "frontend_pmtiles_s3_read" {
+  name = "${local.name_prefix}-frontend-pmtiles-s3-read"
+  role = aws_iam_role.frontend_task.id
+
+  policy = jsonencode({
+    Version = "2012-10-17",
+    Statement = [
+      {
+        Effect = "Allow",
+        Action = [
+          "s3:GetObject"
+        ],
+        Resource = local.pmtiles_s3_object_arn
+      }
+    ]
+  })
+}
+
 resource "aws_service_discovery_private_dns_namespace" "internal" {
   name = local.internal_dns_namespace_name
   vpc  = data.aws_vpc.default.id
@@ -182,48 +227,6 @@ resource "aws_service_discovery_private_dns_namespace" "internal" {
 
 resource "aws_service_discovery_service" "backend" {
   name = "backend"
-
-  dns_config {
-    namespace_id = aws_service_discovery_private_dns_namespace.internal.id
-
-    dns_records {
-      ttl  = 10
-      type = "A"
-    }
-
-    routing_policy = "MULTIVALUE"
-  }
-
-  health_check_custom_config {
-    failure_threshold = 1
-  }
-
-  tags = local.common_tags
-}
-
-resource "aws_service_discovery_service" "tileserver" {
-  name = "tileserver"
-
-  dns_config {
-    namespace_id = aws_service_discovery_private_dns_namespace.internal.id
-
-    dns_records {
-      ttl  = 10
-      type = "A"
-    }
-
-    routing_policy = "MULTIVALUE"
-  }
-
-  health_check_custom_config {
-    failure_threshold = 1
-  }
-
-  tags = local.common_tags
-}
-
-resource "aws_service_discovery_service" "redis" {
-  name = "redis"
 
   dns_config {
     namespace_id = aws_service_discovery_private_dns_namespace.internal.id
@@ -291,20 +294,6 @@ resource "aws_security_group" "ecs" {
     self      = true
   }
 
-  ingress {
-    from_port = 8080
-    to_port   = 8080
-    protocol  = "tcp"
-    self      = true
-  }
-
-  ingress {
-    from_port = 6379
-    to_port   = 6379
-    protocol  = "tcp"
-    self      = true
-  }
-
   egress {
     from_port   = 0
     to_port     = 0
@@ -320,7 +309,7 @@ resource "aws_lb" "this" {
   internal           = false
   load_balancer_type = "application"
   security_groups    = [aws_security_group.alb.id]
-  subnets            = data.aws_subnets.default.ids
+  subnets            = var.public_subnet_ids
   tags               = local.common_tags
 }
 
@@ -392,7 +381,7 @@ resource "aws_ecs_task_definition" "frontend" {
   cpu                      = tostring(var.frontend_cpu)
   memory                   = tostring(var.frontend_memory)
   execution_role_arn       = aws_iam_role.execution.arn
-  task_role_arn            = aws_iam_role.task.arn
+  task_role_arn            = aws_iam_role.frontend_task.arn
 
   container_definitions = jsonencode([
     {
@@ -409,8 +398,9 @@ resource "aws_ecs_task_definition" "frontend" {
       # at build time via .env.production. Only server-side vars are set here.
       environment = [
         { name = "API_BASE_URL", value = local.frontend_api_base_url },
-        { name = "TILESERVER_INTERNAL_BASE_URL", value = local.frontend_tileserver_internal_base_url },
-        { name = "ENABLE_MOCK_SEARCH", value = tostring(var.frontend_enable_mock_search) }
+        { name = "ENABLE_MOCK_SEARCH", value = tostring(var.frontend_enable_mock_search) },
+        { name = "PMTILES_S3_BUCKET", value = local.data_artifacts_bucket_name },
+        { name = "PMTILES_S3_KEY", value = local.pmtiles_s3_key }
       ]
       logConfiguration = {
         logDriver = "awslogs"
@@ -488,8 +478,8 @@ resource "aws_ecs_task_definition" "backend" {
         { name = "OTEL_SERVICE_NAME", value = var.backend_otel_service_name },
         { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = var.backend_otel_exporter_otlp_endpoint },
         { name = "OTEL_RESOURCE_ATTRIBUTES", value = "deployment.environment=${var.environment},service.namespace=${var.project_name}" },
-        { name = "SEARCH_CACHE_URL", value = local.backend_search_cache_url },
-        { name = "SEARCH_CACHE_NAMESPACE", value = var.backend_search_cache_namespace },
+        { name = "SEARCH_CACHE_TTL_SECONDS", value = tostring(var.backend_search_cache_ttl_seconds) },
+        { name = "SEARCH_CACHE_MAX_ENTRIES", value = tostring(var.backend_search_cache_max_entries) },
         { name = "MAX_SEARCH_LENGTH_CHARS", value = tostring(var.max_search_length_chars) },
         { name = "TIER_A_SEARCH_LIMIT", value = tostring(var.backend_tier_a_search_limit) },
         { name = "TIER_B_SEARCH_LIMIT", value = tostring(var.backend_tier_b_search_limit) },
@@ -534,121 +524,6 @@ resource "aws_ecs_task_definition" "backend" {
   tags = local.common_tags
 }
 
-resource "aws_ecs_task_definition" "tileserver" {
-  family                   = "${local.name_prefix}-tileserver"
-  network_mode             = "awsvpc"
-  requires_compatibilities = ["FARGATE"]
-  cpu                      = tostring(var.tileserver_cpu)
-  memory                   = tostring(var.tileserver_memory)
-  execution_role_arn       = aws_iam_role.execution.arn
-  task_role_arn            = aws_iam_role.task.arn
-
-  volume {
-    name = "tiles-data"
-  }
-
-  container_definitions = jsonencode([
-    {
-      name      = "tiles-data-sync"
-      image     = "public.ecr.aws/aws-cli/aws-cli:2.27.41"
-      essential = false
-      command = [
-        "s3",
-        "sync",
-        "s3://${local.data_artifacts_bucket_name}/${local.data_release_prefix}/",
-        "/data"
-      ]
-      mountPoints = [
-        {
-          sourceVolume  = "tiles-data"
-          containerPath = "/data"
-          readOnly      = false
-        }
-      ]
-      logConfiguration = {
-        logDriver = "awslogs"
-        options = {
-          awslogs-group         = aws_cloudwatch_log_group.tileserver.name
-          awslogs-region        = var.aws_region
-          awslogs-stream-prefix = "data-sync"
-        }
-      }
-    },
-    {
-      name      = "tileserver"
-      image     = var.tileserver_image
-      essential = true
-      command   = ["--file", "/data/constituencies.mbtiles"]
-      portMappings = [
-        {
-          containerPort = 8080
-          protocol      = "tcp"
-        }
-      ]
-      environment = [
-        { name = "DATA_VERSION", value = var.data_version }
-      ]
-      dependsOn = [
-        {
-          containerName = "tiles-data-sync"
-          condition     = "SUCCESS"
-        }
-      ]
-      mountPoints = [
-        {
-          sourceVolume  = "tiles-data"
-          containerPath = "/data"
-          readOnly      = true
-        }
-      ]
-      logConfiguration = {
-        logDriver = "awslogs"
-        options = {
-          awslogs-group         = aws_cloudwatch_log_group.tileserver.name
-          awslogs-region        = var.aws_region
-          awslogs-stream-prefix = "ecs"
-        }
-      }
-    }
-  ])
-
-  tags = local.common_tags
-}
-
-resource "aws_ecs_task_definition" "redis" {
-  family                   = "${local.name_prefix}-redis"
-  network_mode             = "awsvpc"
-  requires_compatibilities = ["FARGATE"]
-  cpu                      = tostring(var.redis_cpu)
-  memory                   = tostring(var.redis_memory)
-  execution_role_arn       = aws_iam_role.execution.arn
-  task_role_arn            = aws_iam_role.task.arn
-
-  container_definitions = jsonencode([
-    {
-      name      = "redis"
-      image     = var.redis_image
-      essential = true
-      portMappings = [
-        {
-          containerPort = 6379
-          protocol      = "tcp"
-        }
-      ]
-      logConfiguration = {
-        logDriver = "awslogs"
-        options = {
-          awslogs-group         = aws_cloudwatch_log_group.redis.name
-          awslogs-region        = var.aws_region
-          awslogs-stream-prefix = "ecs"
-        }
-      }
-    }
-  ])
-
-  tags = local.common_tags
-}
-
 resource "aws_ecs_service" "frontend" {
   name            = "${local.name_prefix}-frontend"
   cluster         = aws_ecs_cluster.this.id
@@ -657,7 +532,7 @@ resource "aws_ecs_service" "frontend" {
   launch_type     = "FARGATE"
 
   network_configuration {
-    subnets          = data.aws_subnets.default.ids
+    subnets          = var.public_subnet_ids
     security_groups  = [aws_security_group.ecs.id]
     assign_public_ip = true
   }
@@ -684,53 +559,13 @@ resource "aws_ecs_service" "backend" {
   launch_type     = "FARGATE"
 
   network_configuration {
-    subnets          = data.aws_subnets.default.ids
+    subnets          = var.public_subnet_ids
     security_groups  = [aws_security_group.ecs.id]
     assign_public_ip = true
   }
 
   service_registries {
     registry_arn = aws_service_discovery_service.backend.arn
-  }
-
-  tags = local.common_tags
-}
-
-resource "aws_ecs_service" "tileserver" {
-  name            = "${local.name_prefix}-tileserver"
-  cluster         = aws_ecs_cluster.this.id
-  task_definition = aws_ecs_task_definition.tileserver.arn
-  desired_count   = var.tileserver_desired_count
-  launch_type     = "FARGATE"
-
-  network_configuration {
-    subnets          = data.aws_subnets.default.ids
-    security_groups  = [aws_security_group.ecs.id]
-    assign_public_ip = true
-  }
-
-  service_registries {
-    registry_arn = aws_service_discovery_service.tileserver.arn
-  }
-
-  tags = local.common_tags
-}
-
-resource "aws_ecs_service" "redis" {
-  name            = "${local.name_prefix}-redis"
-  cluster         = aws_ecs_cluster.this.id
-  task_definition = aws_ecs_task_definition.redis.arn
-  desired_count   = var.redis_desired_count
-  launch_type     = "FARGATE"
-
-  network_configuration {
-    subnets          = data.aws_subnets.default.ids
-    security_groups  = [aws_security_group.ecs.id]
-    assign_public_ip = true
-  }
-
-  service_registries {
-    registry_arn = aws_service_discovery_service.redis.arn
   }
 
   tags = local.common_tags
