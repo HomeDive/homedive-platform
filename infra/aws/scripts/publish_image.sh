@@ -33,15 +33,61 @@ tag="${IMAGE_TAG:-$(git -C "$(service_dir "$service")" rev-parse --short HEAD)}"
 repo_url="$(ecr_repo_url "$service")"
 image_uri="${repo_url}:${tag}"
 context_dir="$(service_dir "$service")"
+tmp_context_dir=""
+
+cleanup() {
+  if [[ -n "$tmp_context_dir" ]]; then
+    rm -rf "$tmp_context_dir"
+  fi
+}
+trap cleanup EXIT
+
+prepare_backend_context() {
+  local source_dir
+  local data_dir
+
+  source_dir="$(service_dir backend)"
+  data_dir="$REPO_ROOT/services/data/build"
+  tmp_context_dir="$(mktemp -d)"
+
+  require_file "$data_dir/manifest.json"
+  require_file "$data_dir/feature_meta.json"
+  require_file "$data_dir/features_data.parquet"
+
+  rsync -a \
+    --exclude '.venv' \
+    --exclude '__pycache__' \
+    --exclude '.pytest_cache' \
+    --exclude '.ruff_cache' \
+    "$source_dir/" "$tmp_context_dir/"
+
+  mkdir -p "$tmp_context_dir/data/current"
+  cp "$data_dir/manifest.json" "$tmp_context_dir/data/current/manifest.json"
+  cp "$data_dir/feature_meta.json" "$tmp_context_dir/data/current/feature_meta.json"
+  cp "$data_dir/features_data.parquet" "$tmp_context_dir/data/current/features_data.parquet"
+
+  printf '%s\n' "$tmp_context_dir"
+}
 
 ensure_ecr_repo "$service"
 
 echo "Publishing ${service} image to ${image_uri}" >&2
 docker_login_ecr >&2
 
-docker build --platform linux/amd64 -t "${service}:${tag}" "$context_dir" >&2
-docker tag "${service}:${tag}" "$image_uri" >&2
-docker push "$image_uri" >&2
+if [[ "$service" == "backend" ]]; then
+  context_dir="$(prepare_backend_context)"
+  docker buildx build \
+    --platform linux/amd64 \
+    --provenance=false \
+    --sbom=false \
+    -t "$image_uri" \
+    --push \
+    "$context_dir" >&2
+else
+  docker build --platform linux/amd64 -t "${service}:${tag}" "$context_dir" >&2
+  docker tag "${service}:${tag}" "$image_uri" >&2
+  docker push "$image_uri" >&2
+fi
 
 # Remove all old images (tagged and untagged), keeping only the one just pushed
 repo_name="$(ecr_repo_name "$service")"
@@ -74,4 +120,8 @@ if [[ -n "$old_digests" && "$old_digests" != "None" ]]; then
   echo "Removed ${#image_ids[@]} old image(s) from ${repo_name}" >&2
 fi
 
-printf '%s\n' "$image_uri"
+if [[ "$service" == "backend" ]]; then
+  printf '%s@%s\n' "$repo_url" "$new_digest"
+else
+  printf '%s\n' "$image_uri"
+fi

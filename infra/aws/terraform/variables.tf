@@ -24,16 +24,16 @@ variable "frontend_image" {
 }
 
 variable "backend_image" {
-  description = "ECR image URI for backend"
+  description = "Digest-pinned ECR image URI for backend Lambda"
   type        = string
+
+  validation {
+    condition     = can(regex("@sha256:", var.backend_image))
+    error_message = "backend_image must be digest-pinned with @sha256:."
+  }
 }
 
 variable "frontend_desired_count" {
-  type    = number
-  default = 1
-}
-
-variable "backend_desired_count" {
   type    = number
   default = 1
 }
@@ -48,14 +48,14 @@ variable "frontend_memory" {
   default = 512
 }
 
-variable "backend_cpu" {
+variable "backend_lambda_memory_size" {
   type    = number
-  default = 256
+  default = 1024
 }
 
-variable "backend_memory" {
+variable "backend_lambda_timeout_seconds" {
   type    = number
-  default = 512
+  default = 900
 }
 
 variable "frontend_domain" {
@@ -71,7 +71,7 @@ variable "frontend_acm_certificate_arn" {
 }
 
 variable "data_directory" {
-  description = "Path inside backend container where data bundle is expected"
+  description = "Path inside backend runtime where data bundle is expected"
   type        = string
   default     = "/app/data/current"
 }
@@ -88,7 +88,7 @@ variable "supabase_url" {
 }
 
 variable "frontend_api_base_url" {
-  description = "Private backend base URL used by the frontend container"
+  description = "Backend base URL used by the frontend container"
   type        = string
   default     = ""
 }
@@ -108,7 +108,7 @@ variable "max_search_length_chars" {
 variable "backend_gemini_model" {
   description = "Backend Gemini model"
   type        = string
-  default     = "gemini-2.0-flash"
+  default     = "gemini-3.5-flash"
 }
 
 variable "backend_database_dev_or_prod" {

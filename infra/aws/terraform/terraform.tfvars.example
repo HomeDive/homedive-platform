@@ -20,14 +20,14 @@ data_version = "1234567" # REPLACE ME
 
 # Published container images
 frontend_image = "123456789012.dkr.ecr.us-east-1.amazonaws.com/homedive-frontend:1234567" # REPLACE ME
-backend_image  = "123456789012.dkr.ecr.us-east-1.amazonaws.com/homedive-backend:1234567" # REPLACE ME
+backend_image  = "123456789012.dkr.ecr.us-east-1.amazonaws.com/homedive-backend@sha256:0000000000000000000000000000000000000000000000000000000000000000" # REPLACE ME
 
 # Frontend runtime (server-side only; NEXT_PUBLIC_* vars are in .env.production)
 frontend_api_base_url       = ""
 frontend_enable_mock_search = false
 
 # Backend runtime
-backend_gemini_model          = "gemini-2.0-flash"
+backend_gemini_model          = "gemini-3.5-flash"
 backend_database_dev_or_prod  = "PROD"
 backend_log_level             = "INFO"
 backend_enable_telemetry      = true
@@ -39,6 +39,8 @@ backend_tier_a_search_limit   = 2
 backend_tier_b_search_limit   = 5
 backend_tier_c_search_limit   = 1000
 backend_stripe_price_id       = "price_1TAdNIIGVQDwg6xsqfnb3yJg"
+backend_lambda_memory_size    = 1024
+backend_lambda_timeout_seconds = 900
 
 # Runtime secrets are looked up by Terraform using fixed names:
 # /<project_name>/<environment>/backend/gemini_api_key

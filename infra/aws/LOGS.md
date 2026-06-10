@@ -5,7 +5,7 @@ Region: `us-east-1`
 ## Log Groups
 
 - frontend: `/ecs/homedive-prod/frontend`
-- backend: `/ecs/homedive-prod/backend`
+- backend: `/aws/lambda/homedive-prod-backend`
 
 ## Tail Logs
 
@@ -16,7 +16,7 @@ AWS_PROFILE=homedive aws logs tail /ecs/homedive-prod/frontend \
 ```
 
 ```sh
-AWS_PROFILE=homedive aws logs tail /ecs/homedive-prod/backend \
+AWS_PROFILE=homedive aws logs tail /aws/lambda/homedive-prod-backend \
   --region us-east-1 \
   --follow
 ```
@@ -27,7 +27,7 @@ List recent streams:
 
 ```sh
 AWS_PROFILE=homedive aws logs describe-log-streams \
-  --log-group-name /ecs/homedive-prod/backend \
+  --log-group-name /aws/lambda/homedive-prod-backend \
   --region us-east-1 \
   --order-by LastEventTime \
   --descending \
@@ -38,34 +38,18 @@ Read one stream:
 
 ```sh
 AWS_PROFILE=homedive aws logs get-log-events \
-  --log-group-name /ecs/homedive-prod/backend \
-  --log-stream-name ecs/backend/<task-id> \
+  --log-group-name /aws/lambda/homedive-prod-backend \
+  --log-stream-name <lambda-log-stream> \
   --region us-east-1 \
   --limit 100
 ```
-
-## Match Logs To Tasks
-
-List tasks for a service:
-
-```sh
-AWS_PROFILE=homedive aws ecs list-tasks \
-  --cluster homedive-prod-cluster \
-  --service-name homedive-prod-backend \
-  --region us-east-1
-```
-
-Then match the ECS task ID to the log stream suffix, for example:
-
-- task: `.../a1be33e5da3846ea813675893868b789`
-- stream: `ecs/backend/a1be33e5da3846ea813675893868b789`
 
 ## Service Status
 
 ```sh
 AWS_PROFILE=homedive aws ecs describe-services \
   --cluster homedive-prod-cluster \
-  --services homedive-prod-frontend homedive-prod-backend \
+  --services homedive-prod-frontend \
   --region us-east-1 \
   --query 'services[].{name:serviceName,running:runningCount,pending:pendingCount,desired:desiredCount}'
 ```
