@@ -17,7 +17,7 @@ Why: every AWS helper script reads these two variables.
 
 ## Step 2: Confirm Manual External Settings
 
-These must be done outside the coding editor before deploying this migration:
+These must be done outside the coding editor before deploying:
 
 - Create the Secrets Manager secret `/homedive/prod/backend/origin_secret` with a long random string value, for example from `openssl rand -base64 48`.
 - Confirm these existing Secrets Manager secrets still exist:
@@ -47,9 +47,7 @@ cp infra/aws/terraform/terraform.tfvars.example infra/aws/terraform/terraform.tf
 
 Then open `infra/aws/terraform/terraform.tfvars` and fill the static values such as frontend domain, ACM certificate ARN, Supabase URL, and Stripe price ID.
 
-Remove any old frontend ECS values such as `frontend_image`, `frontend_desired_count`, `frontend_cpu`, `frontend_memory`, `frontend_api_base_url`, `frontend_enable_mock_search`, and `public_subnet_ids`.
-
-Why: the frontend now deploys to S3/CloudFront, not ECS.
+Do not add frontend image or ECS values; the frontend deploys to S3/CloudFront.
 
 ## Step 4: Publish Data
 
@@ -140,18 +138,14 @@ infra/aws/scripts/terraform.sh plan
 
 Read the plan before applying.
 
-Expected changes in this migration:
+For a routine deployment, the plan should keep the production path on S3, CloudFront, and Lambda:
 
-- create a private frontend S3 bucket
-- create a CloudFront distribution for frontend, `/api/*`, and `/tiles/*`
-- update the backend Lambda Function URL to public `NONE` auth
-- add the CloudFront origin-secret header to backend origin requests
-- pass `ORIGIN_SECRET_SECRET_NAME` to Lambda
-- remove frontend ECS service/task/log/IAM resources
-- remove frontend ECR lifecycle management
-- remove ALB/listener/target-group/security-group resources if nothing else uses them
+- frontend static assets served from the private frontend S3 bucket through CloudFront
+- `/api/*` routed through CloudFront to the backend Lambda Function URL
+- `/tiles/*` routed through CloudFront to the data artefacts S3 bucket
+- backend Lambda configured with `ORIGIN_SECRET_SECRET_NAME`
 
-Why: this is the point where you confirm Terraform is doing the intended static frontend migration before anything is changed.
+Why: this is the point where you confirm Terraform is doing the intended production infrastructure change before anything is changed.
 
 ## Step 9: Apply Terraform
 

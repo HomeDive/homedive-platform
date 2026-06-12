@@ -9,7 +9,6 @@ usage() {
 Usage: infra/aws/scripts/terraform.sh <init|validate|plan|apply|destroy> [terraform args...]
 
 Environment overrides for plan/apply/destroy:
-  FRONTEND_IMAGE
   BACKEND_IMAGE
   FRONTEND_DOMAIN
   DATA_VERSION
