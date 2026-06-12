@@ -50,4 +50,11 @@ aws_cli s3 cp "$build_dir/constituencies.pmtiles" "$pmtiles_uri" \
   --content-type "application/vnd.pmtiles" \
   --cache-control "public, max-age=3600" >&2
 
+if distribution_id="$(terraform_output cloudfront_distribution_id 2>/dev/null)" && [[ -n "$distribution_id" ]]; then
+  echo "Invalidating CloudFront tiles path on ${distribution_id}" >&2
+  aws_cli cloudfront create-invalidation \
+    --distribution-id "$distribution_id" \
+    --paths "/tiles/*" >&2
+fi
+
 printf '%s\n' "$data_version"

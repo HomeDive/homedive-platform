@@ -271,7 +271,7 @@ classify_frontend_change() {
   esac
 
   case "$path" in
-    src/app/page.tsx|src/app/search/*|src/app/api/search/*|src/app/api/extract-features/*|src/lib/cache.ts|src/lib/searchFlow.ts|src/lib/searchLoading.ts|src/hooks/useExtractFeatures.ts|src/components/ui/SearchLoadingOverlay.tsx)
+    src/app/page.tsx|src/app/search/*|src/lib/api.ts|src/lib/cache.ts|src/lib/searchFlow.ts|src/lib/searchLoading.ts|src/hooks/useExtractFeatures.ts|src/components/ui/SearchLoadingOverlay.tsx)
       frontend_needs_search_flow_e2e=1
       ;;
   esac

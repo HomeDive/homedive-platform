@@ -184,24 +184,24 @@ if contains_service "frontend" "${DOCKER_SERVICES[@]}"; then
   if ! contains_service "backend" "${DOCKER_SERVICES[@]}"; then
     if [[ -n "${FRONTEND_API_BASE_URL:-}" ]]; then
       FRONTEND_API_BASE_URL_VALUE="$(normalise_host_backend_url "${FRONTEND_API_BASE_URL}")"
-      echo "Backend is disabled; frontend API_BASE_URL will use ${FRONTEND_API_BASE_URL_VALUE}"
+      echo "Backend is disabled; frontend NEXT_PUBLIC_API_BASE_URL will use ${FRONTEND_API_BASE_URL_VALUE}"
     else
       FRONTEND_API_BASE_URL_VALUE="$(
-        read_env_file_value "services/frontend/.env.local" "API_BASE_URL" \
+        read_env_file_value "services/frontend/.env.local" "NEXT_PUBLIC_API_BASE_URL" \
           || {
-            echo "FRONTEND_API_BASE_URL must be set or services/frontend/.env.local must define API_BASE_URL when backend is disabled" >&2
+            echo "FRONTEND_API_BASE_URL must be set or services/frontend/.env.local must define NEXT_PUBLIC_API_BASE_URL when backend is disabled" >&2
             exit 1
           }
       )"
       FRONTEND_API_BASE_URL_VALUE="$(normalise_host_backend_url "${FRONTEND_API_BASE_URL_VALUE}")"
-      echo "Backend is disabled; frontend API_BASE_URL will use services/frontend/.env.local value ${FRONTEND_API_BASE_URL_VALUE}"
+      echo "Backend is disabled; frontend NEXT_PUBLIC_API_BASE_URL will use services/frontend/.env.local value ${FRONTEND_API_BASE_URL_VALUE}"
     fi
   elif [[ -n "${FRONTEND_API_BASE_URL:-}" ]]; then
     FRONTEND_API_BASE_URL_VALUE="${FRONTEND_API_BASE_URL}"
-    echo "Frontend API_BASE_URL will use ${FRONTEND_API_BASE_URL_VALUE}"
+    echo "Frontend NEXT_PUBLIC_API_BASE_URL will use ${FRONTEND_API_BASE_URL_VALUE}"
   else
-    FRONTEND_API_BASE_URL_VALUE="http://backend:8000"
-    echo "Frontend API_BASE_URL will use internal backend URL ${FRONTEND_API_BASE_URL_VALUE}"
+    FRONTEND_API_BASE_URL_VALUE="http://localhost:8000"
+    echo "Frontend NEXT_PUBLIC_API_BASE_URL will use host backend URL ${FRONTEND_API_BASE_URL_VALUE}"
   fi
 fi
 

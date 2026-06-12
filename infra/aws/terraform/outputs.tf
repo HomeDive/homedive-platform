@@ -1,29 +1,29 @@
-output "alb_dns_name" {
-  value = aws_lb.this.dns_name
-}
-
 output "frontend_url" {
   value = local.frontend_public_url
 }
 
 output "backend_url" {
-  value = local.frontend_api_base_url
+  value = aws_lambda_function_url.backend.function_url
 }
 
-output "tiles_proxy_url" {
-  value = local.frontend_tiles_proxy_url
+output "tiles_url" {
+  value = "${local.frontend_public_url}/tiles/constituencies.pmtiles"
+}
+
+output "frontend_static_bucket" {
+  value = aws_s3_bucket.frontend_static.bucket
+}
+
+output "cloudfront_distribution_id" {
+  value = aws_cloudfront_distribution.frontend.id
+}
+
+output "cloudfront_domain_name" {
+  value = aws_cloudfront_distribution.frontend.domain_name
 }
 
 output "data_artifacts_bucket" {
   value = local.data_artifacts_bucket_name
-}
-
-output "ecs_cluster_name" {
-  value = aws_ecs_cluster.this.name
-}
-
-output "frontend_ecr_repo_url" {
-  value = local.frontend_ecr_repo_url
 }
 
 output "backend_ecr_repo_url" {

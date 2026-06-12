@@ -213,7 +213,6 @@ require_file() {
 terraform_var_args() {
   local args=()
 
-  [[ -n "${FRONTEND_IMAGE:-}" ]] && args+=("-var=frontend_image=${FRONTEND_IMAGE}")
   [[ -n "${BACKEND_IMAGE:-}" ]] && args+=("-var=backend_image=${BACKEND_IMAGE}")
   [[ -n "${FRONTEND_DOMAIN:-}" ]] && args+=("-var=frontend_domain=${FRONTEND_DOMAIN}")
   [[ -n "${DATA_VERSION:-}" ]] && args+=("-var=data_version=${DATA_VERSION}")
@@ -221,4 +220,9 @@ terraform_var_args() {
   if [[ ${#args[@]} -gt 0 ]]; then
     printf '%s\n' "${args[@]}"
   fi
+}
+
+terraform_output() {
+  local name="$1"
+  terraform -chdir="$TERRAFORM_DIR" output -raw "$name"
 }

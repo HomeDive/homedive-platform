@@ -104,8 +104,8 @@ The backend uses these headers:
 
 ## Frontend Handling
 
-- The Next API routes forward anonymous request signals upstream and copy Tier A headers back down:
-  - [`services/frontend/src/lib/tierAProxy.ts`](../services/frontend/src/lib/tierAProxy.ts)
+- The frontend calls `/api/*` through CloudFront with `credentials: include`:
+  - [`services/frontend/src/lib/api.ts`](../services/frontend/src/lib/api.ts)
 - The browser stores a small UI state in `localStorage`:
   - `searchLimit`
   - `searchRemaining`
@@ -116,12 +116,12 @@ The backend uses these headers:
 - If `x-homedive-login-required: 1` is present, the frontend throws `TierALoginRequiredError`.
 - The home page and results page catch that error and open the login modal:
   - [`services/frontend/src/app/page.tsx`](../services/frontend/src/app/page.tsx)
-  - [`services/frontend/src/app/search/[search_id]/page.tsx`](../services/frontend/src/app/search/[search_id]/page.tsx)
+  - [`services/frontend/src/app/search/page.tsx`](../services/frontend/src/app/search/page.tsx)
 
 ## Important Notes
 
 - `localStorage` is not the source of truth for identity or quota.
 - Clearing `localStorage` does not reset the allowance.
-- The guest cookie is the primary anchor; the fingerprint is the backstop.
+- The backend-issued guest cookie is the primary anchor; the fingerprint is a backend backstop only when no guest cookie is available.
 - Anonymous quota actors are stored as deterministic UUIDs in the DB layer because the table expects `user_id` to be a UUID:
   - [`services/backend/app/db_interface.py`](../services/backend/app/db_interface.py)

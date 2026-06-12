@@ -13,16 +13,6 @@ variable "environment" {
   default = "prod"
 }
 
-variable "public_subnet_ids" {
-  description = "Two public subnet IDs used by the ALB and ECS services"
-  type        = list(string)
-}
-
-variable "frontend_image" {
-  description = "ECR image URI for frontend"
-  type        = string
-}
-
 variable "backend_image" {
   description = "Digest-pinned ECR image URI for backend Lambda"
   type        = string
@@ -31,21 +21,6 @@ variable "backend_image" {
     condition     = can(regex("@sha256:", var.backend_image))
     error_message = "backend_image must be digest-pinned with @sha256:."
   }
-}
-
-variable "frontend_desired_count" {
-  type    = number
-  default = 1
-}
-
-variable "frontend_cpu" {
-  type    = number
-  default = 256
-}
-
-variable "frontend_memory" {
-  type    = number
-  default = 512
 }
 
 variable "backend_lambda_memory_size" {
@@ -59,15 +34,18 @@ variable "backend_lambda_timeout_seconds" {
 }
 
 variable "frontend_domain" {
-  description = "Public frontend URL used by backend CORS and frontend links"
+  description = "Canonical public frontend URL"
   type        = string
-  default     = ""
+
+  validation {
+    condition     = can(regex("^https://[^/]+$", var.frontend_domain))
+    error_message = "frontend_domain must be an https URL without a trailing slash."
+  }
 }
 
 variable "frontend_acm_certificate_arn" {
-  description = "ACM certificate ARN for the public frontend HTTPS listener"
+  description = "ACM certificate ARN for CloudFront aliases"
   type        = string
-  default     = ""
 }
 
 variable "data_directory" {
@@ -85,18 +63,6 @@ variable "data_version" {
 variable "supabase_url" {
   description = "Shared Supabase URL used by frontend and backend"
   type        = string
-}
-
-variable "frontend_api_base_url" {
-  description = "Backend base URL used by the frontend container"
-  type        = string
-  default     = ""
-}
-
-variable "frontend_enable_mock_search" {
-  description = "Whether the frontend should use mocked search responses"
-  type        = bool
-  default     = false
 }
 
 variable "max_search_length_chars" {

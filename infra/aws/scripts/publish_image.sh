@@ -42,6 +42,45 @@ cleanup() {
 }
 trap cleanup EXIT
 
+publish_frontend_static() {
+  local frontend_dir
+  local output_dir
+  local bucket_name
+  local distribution_id
+
+  frontend_dir="$(service_dir frontend)"
+  output_dir="$frontend_dir/out"
+  bucket_name="$(terraform_output frontend_static_bucket)"
+  distribution_id="$(terraform_output cloudfront_distribution_id)"
+
+  echo "Building frontend static export" >&2
+  (
+    cd "$frontend_dir"
+    NEXT_PUBLIC_API_BASE_URL="" npm run build
+  ) >&2
+
+  require_file "$output_dir/index.html"
+
+  echo "Syncing frontend static assets to s3://${bucket_name}" >&2
+  aws_cli s3 sync "$output_dir/" "s3://${bucket_name}/" \
+    --delete \
+    --exclude "_next/static/*" \
+    --cache-control "public, max-age=0, must-revalidate" >&2
+
+  if [[ -d "$output_dir/_next/static" ]]; then
+    aws_cli s3 sync "$output_dir/_next/static/" "s3://${bucket_name}/_next/static/" \
+      --delete \
+      --cache-control "public, max-age=31536000, immutable" >&2
+  fi
+
+  echo "Invalidating CloudFront distribution ${distribution_id}" >&2
+  aws_cli cloudfront create-invalidation \
+    --distribution-id "$distribution_id" \
+    --paths "/*" >&2
+
+  printf '%s\n' "s3://${bucket_name}"
+}
+
 prepare_backend_context() {
   local source_dir
   local data_dir
@@ -68,6 +107,11 @@ prepare_backend_context() {
 
   printf '%s\n' "$tmp_context_dir"
 }
+
+if [[ "$service" == "frontend" ]]; then
+  publish_frontend_static
+  exit 0
+fi
 
 ensure_ecr_repo "$service"
 

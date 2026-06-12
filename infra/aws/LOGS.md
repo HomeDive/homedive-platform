@@ -4,16 +4,9 @@ Region: `us-east-1`
 
 ## Log Groups
 
-- frontend: `/ecs/homedive-prod/frontend`
 - backend: `/aws/lambda/homedive-prod-backend`
 
 ## Tail Logs
-
-```sh
-AWS_PROFILE=homedive aws logs tail /ecs/homedive-prod/frontend \
-  --region us-east-1 \
-  --follow
-```
 
 ```sh
 AWS_PROFILE=homedive aws logs tail /aws/lambda/homedive-prod-backend \
@@ -44,20 +37,11 @@ AWS_PROFILE=homedive aws logs get-log-events \
   --limit 100
 ```
 
-## Service Status
+## CloudFront Status
 
 ```sh
-AWS_PROFILE=homedive aws ecs describe-services \
-  --cluster homedive-prod-cluster \
-  --services homedive-prod-frontend \
+AWS_PROFILE=homedive aws cloudfront get-distribution \
+  --id <cloudfront-distribution-id> \
   --region us-east-1 \
-  --query 'services[].{name:serviceName,running:runningCount,pending:pendingCount,desired:desiredCount}'
-```
-
-## Frontend Target Health
-
-```sh
-AWS_PROFILE=homedive aws elbv2 describe-target-health \
-  --target-group-arn arn:aws:elasticloadbalancing:us-east-1:306570692823:targetgroup/homedive-prod-fe-tg/d3a6cb9060a0dfef \
-  --region us-east-1
+  --query 'Distribution.{domain:DomainName,status:Status,enabled:DistributionConfig.Enabled}'
 ```

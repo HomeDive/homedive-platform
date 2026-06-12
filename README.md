@@ -42,7 +42,7 @@ Build the data artefacts before starting the full stack:
 ./scripts/build_data.sh
 ```
 
-This writes the generated files into `services/data/build/`, including `constituencies.pmtiles`, which is required by the frontend map route.
+This writes the generated files into `services/data/build/`, including `constituencies.pmtiles`, which is required by the frontend map.
 
 Start the development stack with:
 
@@ -61,7 +61,7 @@ Disable services when needed:
 ./scripts/run.sh --disable backend
 ```
 
-If you run the frontend with the backend container enabled, the platform uses the internal backend URL automatically. When the backend container is disabled, set `FRONTEND_API_BASE_URL` explicitly before invoking `./scripts/run.sh` so it points at the host-accessible backend URL.
+The local frontend calls the backend through `NEXT_PUBLIC_API_BASE_URL`, which defaults to `http://localhost:8000` when `./scripts/run.sh` starts the full stack. When the backend container is disabled, set `FRONTEND_API_BASE_URL` explicitly before invoking `./scripts/run.sh` so it points at the host-accessible backend URL.
 
 ## Tests
 
@@ -94,7 +94,7 @@ For local subscription development, use a Stripe Sandbox and set these values in
 - `STRIPE_SECRET_KEY`
 - `STRIPE_PRICE_ID`
 
-The frontend only needs `API_BASE_URL` in `services/frontend/.env.local`.
+The frontend only needs `NEXT_PUBLIC_API_BASE_URL` in `services/frontend/.env.local` if the backend is not available at `http://localhost:8000`.
 
 Create a sandbox webhook destination in Stripe Workbench for `/api/stripe/webhook`, then run:
 
