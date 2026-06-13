@@ -1,6 +1,6 @@
 # AWS Logs
 
-Region: `us-east-1`
+Region: `eu-west-2`
 
 ## Log Groups
 
@@ -10,7 +10,7 @@ Region: `us-east-1`
 
 ```sh
 AWS_PROFILE=homedive aws logs tail /aws/lambda/homedive-prod-backend \
-  --region us-east-1 \
+  --region eu-west-2 \
   --follow
 ```
 
@@ -21,7 +21,7 @@ List recent streams:
 ```sh
 AWS_PROFILE=homedive aws logs describe-log-streams \
   --log-group-name /aws/lambda/homedive-prod-backend \
-  --region us-east-1 \
+  --region eu-west-2 \
   --order-by LastEventTime \
   --descending \
   --max-items 5
@@ -33,7 +33,7 @@ Read one stream:
 AWS_PROFILE=homedive aws logs get-log-events \
   --log-group-name /aws/lambda/homedive-prod-backend \
   --log-stream-name <lambda-log-stream> \
-  --region us-east-1 \
+  --region eu-west-2 \
   --limit 100
 ```
 

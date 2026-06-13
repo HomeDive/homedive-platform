@@ -1,6 +1,8 @@
 # AWS Deploy
 
-Region: `us-east-1`
+Primary workload region: `eu-west-2`
+
+CloudFront is global. Its viewer certificate for `homedive.co` is looked up in ACM `us-east-1`, because CloudFront requires that region for custom-domain certificates.
 
 For runtime troubleshooting, see [`LOGS.md`](/Users/jack/Repos/HomeDive/homedive-platform/infra/aws/LOGS.md).
 
@@ -9,35 +11,35 @@ For runtime troubleshooting, see [`LOGS.md`](/Users/jack/Repos/HomeDive/homedive
 Run from the platform repo root:
 
 ```sh
-export AWS_REGION=us-east-1
+export AWS_REGION=eu-west-2
 export AWS_PROFILE=homedive
 ```
 
-Why: every AWS helper script reads these two variables.
+Every AWS helper script reads these two variables.
 
 ## Step 2: Confirm Manual External Settings
 
-These must be done outside the coding editor before deploying:
+These must exist before deploying:
 
-- Create the Secrets Manager secret `/homedive/prod/backend/origin_secret` with a long random string value, for example from `openssl rand -base64 48`.
-- Confirm these existing Secrets Manager secrets still exist:
+- Secrets Manager secrets in `eu-west-2`:
   - `/homedive/prod/backend/gemini_api_key`
   - `/homedive/prod/backend/supabase_key`
   - `/homedive/prod/backend/stripe_secret_key`
   - `/homedive/prod/backend/stripe_webhook_secret`
+  - `/homedive/prod/backend/origin_secret`
   - `/homedive/prod/backend/otel_exporter_otlp_headers`
-- Ensure the ACM certificate in `us-east-1` covers both `homedive.co` and `www.homedive.co`.
-- In Supabase Auth settings, confirm the site URL and redirect URLs include:
+- An issued ACM certificate in `us-east-1` covering `homedive.co` and `www.homedive.co`.
+- Supabase Auth settings include:
   - `https://homedive.co`
   - `https://homedive.co/auth/callback`
   - `https://homedive.co/auth/confirm`
   - `https://homedive.co/reset-password`
-- In Stripe, update the production webhook endpoint URL to:
+- Stripe production webhook endpoint is:
   - `https://homedive.co/api/stripe/webhook`
 
-Why: Terraform and Lambda depend on these values, and Stripe/Supabase need to call back to the new CloudFront domain.
+Do not put secret values in Terraform state.
 
-## Step 3: Create `terraform.tfvars` If Needed
+## Step 3: Prepare Terraform Values
 
 If `infra/aws/terraform/terraform.tfvars` does not exist yet:
 
@@ -45,109 +47,94 @@ If `infra/aws/terraform/terraform.tfvars` does not exist yet:
 cp infra/aws/terraform/terraform.tfvars.example infra/aws/terraform/terraform.tfvars
 ```
 
-Then open `infra/aws/terraform/terraform.tfvars` and fill the static values such as frontend domain, ACM certificate ARN, Supabase URL, and Stripe price ID.
+Fill static values such as `frontend_domain`, `supabase_url`, and `backend_stripe_price_id`.
 
-Do not add frontend image or ECS values; the frontend deploys to S3/CloudFront.
+Do not add frontend image or ECS values. The frontend deploys to S3/CloudFront. Do not add `frontend_acm_certificate_arn`; Terraform looks up the CloudFront certificate in `us-east-1`.
 
-## Step 4: Publish Data
+The S3 buckets and backend ECR repository are Terraform-owned. Publish scripts fail if Terraform has not created their targets.
 
-Run:
-
-```sh
-infra/aws/scripts/publish_data.sh
-```
-
-The script prints a data version at the end, for example:
-
-```text
-c0ad873
-```
-
-Copy that exact value into `infra/aws/terraform/terraform.tfvars`:
-
-```hcl
-data_version = "c0ad873"
-```
-
-Why: this builds `services/data/build`, uploads the S3 data release, uploads PMTiles for the frontend map, and prepares the three backend files that are baked into the Lambda image:
-
-- `manifest.json`
-- `feature_meta.json`
-- `features_data.parquet`
-
-If CloudFront already exists, this also invalidates `/tiles/*`.
-
-## Step 5: Publish Backend Lambda Image
-
-Run this after Step 4:
-
-```sh
-infra/aws/scripts/publish_image.sh backend
-```
-
-The script prints a digest-pinned backend image URI at the end, for example:
-
-```text
-306570692823.dkr.ecr.us-east-1.amazonaws.com/homedive-backend@sha256:abc123...
-```
-
-Copy that exact value into `infra/aws/terraform/terraform.tfvars`:
-
-```hcl
-backend_image = "306570692823.dkr.ecr.us-east-1.amazonaws.com/homedive-backend@sha256:abc123..."
-```
-
-Why: the backend runs on Lambda from a container image. The backend image must be digest-pinned, and Terraform rejects tag-based values such as `:latest` or `:707397a`.
-
-## Step 6: Check The Values Terraform Will Use
-
-Run:
-
-```sh
-infra/aws/scripts/print_tfvars_values.sh
-```
-
-Compare the printed values with `infra/aws/terraform/terraform.tfvars`.
-
-At minimum, confirm:
-
-- `backend_image` contains `@sha256:`
-- `data_version` matches the value printed by `publish_data.sh`
-- `frontend_acm_certificate_arn` is populated
-
-Why: this catches the common mistake of applying Terraform with an old image, data release, or certificate.
-
-## Step 7: Initialise And Validate Terraform
-
-Run:
+## Step 4: Initialise And Validate Terraform
 
 ```sh
 infra/aws/scripts/terraform.sh init
 infra/aws/scripts/terraform.sh validate
 ```
 
-Why: this verifies Terraform can load providers and parse the configuration before planning production changes.
+## Step 5: Bootstrap Publish Targets
 
-## Step 8: Review The Terraform Plan
+Create the Terraform-owned S3 buckets and ECR repository before publishing artefacts:
 
-Run:
+```sh
+infra/aws/scripts/terraform.sh apply \
+  -target=aws_s3_bucket.frontend_static \
+  -target=aws_s3_bucket_public_access_block.frontend_static \
+  -target=aws_s3_bucket.data_artifacts \
+  -target=aws_s3_bucket_public_access_block.data_artifacts \
+  -target=aws_ecr_repository.backend \
+  -target=aws_ecr_lifecycle_policy.backend
+```
+
+The buckets contain reproducible deploy artefacts only and use `force_destroy = true`.
+
+## Step 6: Publish Data
+
+```sh
+infra/aws/scripts/publish_data.sh
+```
+
+Copy the printed value into `infra/aws/terraform/terraform.tfvars`:
+
+```hcl
+data_version = "c0ad873"
+```
+
+This builds `services/data/build`, uploads the data release, uploads PMTiles, and prepares the three backend files that are baked into the Lambda image:
+
+- `manifest.json`
+- `feature_meta.json`
+- `features_data.parquet`
+
+## Step 7: Publish Backend Lambda Image
+
+Run this after Step 6:
+
+```sh
+infra/aws/scripts/publish_image.sh backend
+```
+
+Copy the printed digest-pinned URI into `infra/aws/terraform/terraform.tfvars`:
+
+```hcl
+backend_image = "306570692823.dkr.ecr.eu-west-2.amazonaws.com/homedive-backend@sha256:abc123..."
+```
+
+Terraform rejects tag-based values.
+
+## Step 8: Check Values
+
+```sh
+infra/aws/scripts/print_tfvars_values.sh
+```
+
+Confirm:
+
+- `backend_image` contains `@sha256:`
+- `backend_image` uses `eu-west-2`
+- `data_version` matches the value printed by `publish_data.sh`
+
+## Step 9: Review Full Terraform Plan
 
 ```sh
 infra/aws/scripts/terraform.sh plan
 ```
 
-Read the plan before applying.
+Before applying, confirm:
 
-For a routine deployment, the plan should keep the production path on S3, CloudFront, and Lambda:
+- `/api/*` still routes through CloudFront to the backend Lambda origin.
+- `/tiles/*` still routes through CloudFront to the data artefacts bucket.
+- The backend Lambda uses the current `eu-west-2` digest-pinned image.
 
-- frontend static assets served from the private frontend S3 bucket through CloudFront
-- `/api/*` routed through CloudFront to the backend Lambda Function URL
-- `/tiles/*` routed through CloudFront to the data artefacts S3 bucket
-- backend Lambda configured with `ORIGIN_SECRET_SECRET_NAME`
-
-Why: this is the point where you confirm Terraform is doing the intended production infrastructure change before anything is changed.
-
-## Step 9: Apply Terraform
+## Step 10: Apply Terraform
 
 Only run this after the plan looks right:
 
@@ -155,23 +142,15 @@ Only run this after the plan looks right:
 infra/aws/scripts/terraform.sh apply
 ```
 
-Why: this creates the S3/CloudFront frontend path and updates the backend Lambda URL/public origin setup.
-
-## Step 10: Publish Frontend Static Assets
-
-Run this after Step 9:
+## Step 11: Publish Frontend Static Assets
 
 ```sh
 infra/aws/scripts/publish_image.sh frontend
 ```
 
-Despite the historical script name, this now builds the Next static export, syncs `services/frontend/out/` to the Terraform-managed frontend S3 bucket, and invalidates CloudFront `/*`.
+Despite the historical script name, this builds the Next static export, syncs `services/frontend/out/` to the Terraform-managed frontend S3 bucket, and invalidates CloudFront `/*`.
 
-Why: the frontend no longer publishes an ECR image.
-
-## Step 11: Verify Outputs
-
-Run:
+## Step 12: Verify Outputs
 
 ```sh
 cd infra/aws/terraform
@@ -186,17 +165,9 @@ cd ../../..
 Expected:
 
 - `frontend_url` is `https://homedive.co`.
-- `backend_url` is a public Lambda Function URL, but direct calls should fail without the CloudFront origin secret.
+- `backend_url` is a Lambda Function URL; production traffic should use CloudFront `/api/*`.
 - `tiles_url` is `https://homedive.co/tiles/constituencies.pmtiles`.
-- `cloudfront_domain_name` is the DNS target for `homedive.co`.
-
-Why: production traffic should go browser -> CloudFront -> S3/Lambda/S3 origins.
-
-## Step 12: Update DNS
-
-Point `homedive.co` and `www.homedive.co` at the CloudFront distribution using the distribution domain name from Step 11.
-
-Why: CloudFront is now the only public frontend/API/tiles entry point.
+- `cloudfront_domain_name` remains the existing Namecheap DNS target.
 
 ## Step 13: Verify Production
 
@@ -221,4 +192,4 @@ Verify:
 infra/aws/scripts/terraform.sh destroy
 ```
 
-This removes the runtime stack. It does not remove the shared backend ECR repository or data bucket.
+This removes the Terraform-managed runtime stack. It does not remove external DNS records at Namecheap or manually managed secret values.

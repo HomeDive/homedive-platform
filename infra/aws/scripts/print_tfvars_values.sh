@@ -43,19 +43,8 @@ require_aws_cli_auth
 
 backend_digest="$(latest_image_digest backend)"
 data_version="$(latest_data_version)"
-frontend_host="$(frontend_domain_host)"
-frontend_acm_certificate_arn=""
-
-if [[ -n "$frontend_host" ]]; then
-  frontend_acm_certificate_arn="$(find_acm_certificate_arn "$frontend_host" || true)"
-fi
-
-if [[ -z "$frontend_acm_certificate_arn" ]]; then
-  echo "No issued ACM certificate found for ${frontend_host:-the configured frontend domain} in $(aws_region)." >&2
-fi
 
 cat <<EOF
-frontend_acm_certificate_arn = "${frontend_acm_certificate_arn}"
-backend_image = "$(ecr_repo_url backend)@${backend_digest}"
+backend_image = "$(terraform_output backend_ecr_repo_url)@${backend_digest}"
 data_version = "${data_version}"
 EOF

@@ -54,18 +54,21 @@ data "aws_cloudfront_origin_request_policy" "all_viewer_except_host" {
   name = "Managed-AllViewerExceptHostHeader"
 }
 
+data "aws_acm_certificate" "frontend" {
+  provider = aws.us_east_1
+  domain   = local.frontend_domain_host
+  statuses = ["ISSUED"]
+}
+
 locals {
   name_prefix                 = "${var.project_name}-${var.environment}"
   data_artifacts_bucket_name  = "homedive-data-artefacts"
-  data_artifacts_bucket_arn   = "arn:aws:s3:::${local.data_artifacts_bucket_name}"
   frontend_static_bucket_name = "${local.name_prefix}-frontend-static-${data.aws_caller_identity.current.account_id}"
-  frontend_static_bucket_arn  = "arn:aws:s3:::${local.frontend_static_bucket_name}"
   pmtiles_s3_key              = "tiles/constituencies.pmtiles"
   frontend_domain             = trimsuffix(var.frontend_domain, "/")
   frontend_domain_host        = replace(replace(local.frontend_domain, "https://", ""), "http://", "")
   frontend_aliases            = local.frontend_domain_host == "" ? [] : [local.frontend_domain_host, "www.${local.frontend_domain_host}"]
   backend_function_url_domain = trimsuffix(replace(aws_lambda_function_url.backend.function_url, "https://", ""), "/")
-  backend_ecr_repo_url        = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/${var.project_name}-backend"
   frontend_public_url         = local.frontend_domain
   backend_secret_arns = concat(
     [
@@ -88,8 +91,9 @@ locals {
 }
 
 resource "aws_s3_bucket" "frontend_static" {
-  bucket = local.frontend_static_bucket_name
-  tags   = local.common_tags
+  bucket        = local.frontend_static_bucket_name
+  force_destroy = true
+  tags          = local.common_tags
 }
 
 resource "aws_s3_bucket_public_access_block" "frontend_static" {
@@ -100,8 +104,28 @@ resource "aws_s3_bucket_public_access_block" "frontend_static" {
   restrict_public_buckets = true
 }
 
+resource "aws_s3_bucket" "data_artifacts" {
+  bucket        = local.data_artifacts_bucket_name
+  force_destroy = true
+  tags          = local.common_tags
+}
+
+resource "aws_s3_bucket_public_access_block" "data_artifacts" {
+  bucket                  = aws_s3_bucket.data_artifacts.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_ecr_repository" "backend" {
+  name         = "${var.project_name}-backend"
+  force_delete = true
+  tags         = local.common_tags
+}
+
 resource "aws_ecr_lifecycle_policy" "backend" {
-  repository = "${var.project_name}-backend"
+  repository = aws_ecr_repository.backend.name
 
   policy = jsonencode({
     rules = [
@@ -386,7 +410,7 @@ resource "aws_cloudfront_distribution" "frontend" {
 
   origin {
     origin_id                = "data-artifacts"
-    domain_name              = "${local.data_artifacts_bucket_name}.s3.${var.aws_region}.amazonaws.com"
+    domain_name              = aws_s3_bucket.data_artifacts.bucket_regional_domain_name
     origin_access_control_id = aws_cloudfront_origin_access_control.data_artifacts.id
   }
 
@@ -459,7 +483,7 @@ resource "aws_cloudfront_distribution" "frontend" {
   }
 
   viewer_certificate {
-    acm_certificate_arn      = var.frontend_acm_certificate_arn
+    acm_certificate_arn      = data.aws_acm_certificate.frontend.arn
     ssl_support_method       = "sni-only"
     minimum_protocol_version = "TLSv1.2_2021"
   }
@@ -493,7 +517,7 @@ resource "aws_s3_bucket_policy" "frontend_static" {
 data "aws_iam_policy_document" "data_artifacts_bucket" {
   statement {
     actions   = ["s3:GetObject"]
-    resources = ["${local.data_artifacts_bucket_arn}/tiles/*"]
+    resources = ["${aws_s3_bucket.data_artifacts.arn}/tiles/*"]
 
     principals {
       type        = "Service"
@@ -509,6 +533,6 @@ data "aws_iam_policy_document" "data_artifacts_bucket" {
 }
 
 resource "aws_s3_bucket_policy" "data_artifacts" {
-  bucket = local.data_artifacts_bucket_name
+  bucket = aws_s3_bucket.data_artifacts.id
   policy = data.aws_iam_policy_document.data_artifacts_bucket.json
 }

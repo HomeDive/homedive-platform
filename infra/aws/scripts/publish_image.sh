@@ -30,8 +30,6 @@ fi
 require_aws_cli_auth
 
 tag="${IMAGE_TAG:-$(git -C "$(service_dir "$service")" rev-parse --short HEAD)}"
-repo_url="$(ecr_repo_url "$service")"
-image_uri="${repo_url}:${tag}"
 context_dir="$(service_dir "$service")"
 tmp_context_dir=""
 
@@ -113,7 +111,10 @@ if [[ "$service" == "frontend" ]]; then
   exit 0
 fi
 
-ensure_ecr_repo "$service"
+require_ecr_repo "$service"
+
+repo_url="$(terraform_output backend_ecr_repo_url)"
+image_uri="${repo_url}:${tag}"
 
 echo "Publishing ${service} image to ${image_uri}" >&2
 docker_login_ecr >&2

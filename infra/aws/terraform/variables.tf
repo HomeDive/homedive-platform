@@ -1,6 +1,6 @@
 variable "aws_region" {
   type    = string
-  default = "us-east-1"
+  default = "eu-west-2"
 }
 
 variable "project_name" {
@@ -41,11 +41,6 @@ variable "frontend_domain" {
     condition     = can(regex("^https://[^/]+$", var.frontend_domain))
     error_message = "frontend_domain must be an https URL without a trailing slash."
   }
-}
-
-variable "frontend_acm_certificate_arn" {
-  description = "ACM certificate ARN for CloudFront aliases"
-  type        = string
 }
 
 variable "data_directory" {

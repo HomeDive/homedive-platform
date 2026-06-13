@@ -1,11 +1,10 @@
 # Core deployment settings
-aws_region   = "us-east-1"
+aws_region   = "eu-west-2"
 project_name = "homedive"
 environment  = "prod"
 
 # Public frontend
-frontend_domain              = "https://homedive.co"
-frontend_acm_certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/00000000-0000-0000-0000-000000000000" # REPLACE ME
+frontend_domain = "https://homedive.co"
 
 # Shared app config
 supabase_url            = "https://yridffwbvxytdvernhvb.supabase.co"
@@ -15,7 +14,7 @@ max_search_length_chars = 1000
 data_version = "1234567" # REPLACE ME
 
 # Published backend Lambda image
-backend_image = "123456789012.dkr.ecr.us-east-1.amazonaws.com/homedive-backend@sha256:0000000000000000000000000000000000000000000000000000000000000000" # REPLACE ME
+backend_image = "123456789012.dkr.ecr.eu-west-2.amazonaws.com/homedive-backend@sha256:0000000000000000000000000000000000000000000000000000000000000000" # REPLACE ME
 
 # Backend runtime
 backend_gemini_model                = "gemini-3.5-flash"

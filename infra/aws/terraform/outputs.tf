@@ -23,9 +23,9 @@ output "cloudfront_domain_name" {
 }
 
 output "data_artifacts_bucket" {
-  value = local.data_artifacts_bucket_name
+  value = aws_s3_bucket.data_artifacts.bucket
 }
 
 output "backend_ecr_repo_url" {
-  value = local.backend_ecr_repo_url
+  value = aws_ecr_repository.backend.repository_url
 }
