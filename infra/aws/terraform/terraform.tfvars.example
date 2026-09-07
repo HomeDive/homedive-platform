@@ -17,7 +17,7 @@ data_version = "1234567" # REPLACE ME
 backend_image = "123456789012.dkr.ecr.eu-west-2.amazonaws.com/homedive-backend@sha256:0000000000000000000000000000000000000000000000000000000000000000" # REPLACE ME
 
 # Backend runtime
-backend_gemini_model                = "gemini-3.5-flash"
+backend_gemini_model                = "gemini-3.6-flash"
 backend_database_dev_or_prod        = "PROD"
 backend_log_level                   = "INFO"
 backend_enable_telemetry            = true

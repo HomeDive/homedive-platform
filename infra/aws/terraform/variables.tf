@@ -69,7 +69,7 @@ variable "max_search_length_chars" {
 variable "backend_gemini_model" {
   description = "Backend Gemini model"
   type        = string
-  default     = "gemini-3.5-flash"
+  default     = "gemini-3.6-flash"
 }
 
 variable "backend_database_dev_or_prod" {
