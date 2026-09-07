@@ -34,21 +34,35 @@ DATA_VERSION="$data_version" "$REPO_ROOT/scripts/build_data.sh" >&2
 require_file "$build_dir/manifest.json"
 require_file "$build_dir/feature_meta.json"
 require_file "$build_dir/features_data.parquet"
-require_file "$build_dir/constituencies.pmtiles"
+require_directory "$build_dir/tiles"
 
+tiles_dir="$build_dir/tiles"
 s3_prefix="s3://${bucket_name}/releases/${data_version}/"
-pmtiles_uri="s3://${bucket_name}/tiles/constituencies.pmtiles"
+tiles_uri="s3://${bucket_name}/tiles/"
 
 echo "Uploading data release to ${s3_prefix}" >&2
 aws_cli s3 sync "$build_dir/" "$s3_prefix" \
   --delete \
   --exclude "constituencies.mbtiles" \
-  --exclude "constituencies.pmtiles" >&2
+  --exclude "tiles/*" >&2
 
-echo "Uploading PMTiles to ${pmtiles_uri}" >&2
-aws_cli s3 cp "$build_dir/constituencies.pmtiles" "$pmtiles_uri" \
-  --content-type "application/vnd.pmtiles" \
-  --cache-control "public, max-age=3600" >&2
+# Vector tiles are stored gzipped so CloudFront serves them pre-compressed
+# rather than compressing every tile on the fly.
+staged_tiles_dir="$(mktemp -d)"
+trap 'rm -rf "$staged_tiles_dir"' EXIT
+
+while IFS= read -r -d '' tile_path; do
+  relative_path="${tile_path#"$tiles_dir/"}"
+  mkdir -p "$staged_tiles_dir/$(dirname "$relative_path")"
+  gzip -9 -c "$tile_path" > "$staged_tiles_dir/$relative_path"
+done < <(find "$tiles_dir" -type f -name '*.pbf' -print0)
+
+echo "Uploading vector tiles to ${tiles_uri}" >&2
+aws_cli s3 sync "$staged_tiles_dir/" "$tiles_uri" \
+  --delete \
+  --content-type "application/x-protobuf" \
+  --content-encoding "gzip" \
+  --cache-control "public, max-age=2592000" >&2
 
 if distribution_id="$(terraform_output cloudfront_distribution_id 2>/dev/null)" && [[ -n "$distribution_id" ]]; then
   echo "Invalidating CloudFront tiles path on ${distribution_id}" >&2

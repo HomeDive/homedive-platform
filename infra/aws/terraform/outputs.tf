@@ -7,7 +7,7 @@ output "backend_url" {
 }
 
 output "tiles_url" {
-  value = "${local.frontend_public_url}/tiles/constituencies.pmtiles"
+  value = "${local.frontend_public_url}/tiles/{z}/{x}/{y}.pbf"
 }
 
 output "frontend_static_bucket" {

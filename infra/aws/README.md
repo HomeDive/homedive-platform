@@ -88,7 +88,7 @@ Copy the printed value into `infra/aws/terraform/terraform.tfvars`:
 data_version = "c0ad873"
 ```
 
-This builds `services/data/build`, uploads the data release, uploads PMTiles, and prepares the three backend files that are baked into the Lambda image:
+This builds `services/data/build`, uploads the data release, uploads the map vector tiles, and prepares the three backend files that are baked into the Lambda image:
 
 - `manifest.json`
 - `feature_meta.json`
@@ -166,7 +166,7 @@ Expected:
 
 - `frontend_url` is `https://homedive.co`.
 - `backend_url` is a Lambda Function URL; production traffic should use CloudFront `/api/*`.
-- `tiles_url` is `https://homedive.co/tiles/constituencies.pmtiles`.
+- `tiles_url` is `https://homedive.co/tiles/{z}/{x}/{y}.pbf`.
 - `cloudfront_domain_name` remains the existing Namecheap DNS target.
 
 ## Step 13: Verify Production
@@ -184,7 +184,7 @@ Verify:
 - reset password works
 - Stripe checkout and portal work
 - Stripe webhook test event succeeds
-- PMTiles load from `/tiles/constituencies.pmtiles`
+- Map vector tiles load from `/tiles/{z}/{x}/{y}.pbf`
 
 ## Destroy
 

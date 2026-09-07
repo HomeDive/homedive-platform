@@ -162,8 +162,8 @@ if [[ ${#DOCKER_SERVICES[@]} -eq 0 ]]; then
 fi
 
 if contains_service "frontend" "${DOCKER_SERVICES[@]}"; then
-  if [[ ! -f services/data/build/constituencies.pmtiles ]]; then
-    echo "Missing tiles data file: services/data/build/constituencies.pmtiles"
+  if [[ ! -d services/data/build/tiles ]]; then
+    echo "Missing vector tiles directory: services/data/build/tiles"
     echo "Run ./scripts/build_data.sh first."
     exit 1
   fi

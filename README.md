@@ -42,7 +42,7 @@ Build the data artefacts before starting the full stack:
 ./scripts/build_data.sh
 ```
 
-This writes the generated files into `services/data/build/`, including `constituencies.pmtiles`, which is required by the frontend map.
+This writes the generated files into `services/data/build/`, including the `tiles/` vector tile directory, which is required by the frontend map.
 
 Start the development stack with:
 

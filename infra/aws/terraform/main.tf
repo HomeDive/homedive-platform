@@ -64,7 +64,6 @@ locals {
   name_prefix                 = "${var.project_name}-${var.environment}"
   data_artifacts_bucket_name  = "homedive-data-artefacts"
   frontend_static_bucket_name = "${local.name_prefix}-frontend-static-${data.aws_caller_identity.current.account_id}"
-  pmtiles_s3_key              = "tiles/constituencies.pmtiles"
   frontend_domain             = trimsuffix(var.frontend_domain, "/")
   frontend_domain_host        = replace(replace(local.frontend_domain, "https://", ""), "http://", "")
   frontend_aliases            = local.frontend_domain_host == "" ? [] : [local.frontend_domain_host, "www.${local.frontend_domain_host}"]
@@ -518,6 +517,25 @@ data "aws_iam_policy_document" "data_artifacts_bucket" {
   statement {
     actions   = ["s3:GetObject"]
     resources = ["${aws_s3_bucket.data_artifacts.arn}/tiles/*"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["cloudfront.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "AWS:SourceArn"
+      values   = [aws_cloudfront_distribution.frontend.arn]
+    }
+  }
+
+  # The tile pyramid is sparse: tiles outside the UK are never written. Without
+  # s3:ListBucket, S3 answers those with 403, which mapbox-gl raises as a load
+  # error; with it, S3 returns 404 and mapbox-gl treats the tile as empty.
+  statement {
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.data_artifacts.arn]
 
     principals {
       type        = "Service"

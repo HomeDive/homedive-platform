@@ -145,6 +145,14 @@ require_file() {
   fi
 }
 
+require_directory() {
+  local path="$1"
+  if [[ ! -d "$path" ]]; then
+    echo "Missing required directory: $path" >&2
+    exit 1
+  fi
+}
+
 terraform_var_args() {
   local args=()
 
