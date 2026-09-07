@@ -50,6 +50,16 @@ Start the development stack with:
 ./scripts/run.sh
 ```
 
+`next dev` cannot serve `/search/<id>/`, because search ids are created at runtime
+and production serves those paths by rewriting them in CloudFront. To validate the
+search results page and its map locally, build the frontend export and serve it the
+way CloudFront does:
+
+```sh
+cd services/frontend && npm run build && cd -
+node scripts/serve-static.mjs
+```
+
 Default local endpoints:
 
 - frontend: `http://localhost:3000`
