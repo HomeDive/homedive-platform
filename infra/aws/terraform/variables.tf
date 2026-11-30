@@ -137,3 +137,15 @@ variable "backend_stripe_price_id" {
   type        = string
   default     = ""
 }
+
+variable "supabase_keepalive_schedule_expression" {
+  description = "EventBridge schedule for the Supabase keep-alive. Every 3 days gives 2x margin against the ~7-day free-tier pause window."
+  type        = string
+  default     = "rate(3 days)"
+}
+
+variable "supabase_keepalive_alert_email" {
+  description = "Optional email address notified when the Supabase keep-alive fails. Empty disables the subscription (the SNS topic and alarm are still created)."
+  type        = string
+  default     = ""
+}
